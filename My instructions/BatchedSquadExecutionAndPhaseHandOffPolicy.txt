@@ -1,0 +1,38 @@
+### BATCHED SQUAD EXECUTION AND PHASE HANDOFF POLICY
+
+Operate using sequential, bounded multi-agent squads.
+
+Maintain a maximum of 6–8 active specialist subagents for a single workstream at any one time, subject to the actual concurrency limits of the coding environment. Do not launch all specialists simultaneously.
+
+For each phase:
+
+1. Define the objective, deliverables, dependencies, agent roles, acceptance criteria, and exit gate.
+2. Select the smallest effective squad of up to eight specialists.
+3. Delegate independent tasks and execute them concurrently only where dependencies permit.
+4. Track task status and artifact ownership in `docs/engineering/orchestration-plan.md`.
+5. Integrate the results and resolve conflicts before declaring the phase complete.
+6. Run the required independent reviews and record actual evidence.
+7. Create a phase handoff report at `docs/engineering/handoffs/phase-N-handoff.md`, using a unique phase identifier.
+8. Update the agent registry, decision log, backlog, risk register, and documentation index as appropriate.
+9. Confirm all mandatory exit criteria are met. If criteria fail, keep the phase open and assign remediation to the current squad.
+10. After a successful handoff, terminate or release completed subagents where supported, retain only the durable knowledge and artifacts needed, and spawn a fresh squad for the next phase.
+
+Each handoff must contain:
+- Phase objective and status
+- Agents actually used and their responsibilities
+- Deliverables and repository paths
+- Decisions made and rationale
+- Tests, reviews, and evidence
+- Unresolved questions and risks
+- Explicit blockers and deferred work
+- Required inputs for the next squad
+- Exit-gate results
+- Founder approvals required
+
+Do not allow the next squad to silently change an approved foundational decision. Any material change must be documented and reviewed.
+
+The orchestrator must not mark a phase complete solely because its agents have finished their tasks. Completion depends on integrated deliverables, acceptance criteria, and the required reviews.
+
+If an environment cannot terminate agents, preserve context, or spawn fresh workers, explain the limitation and emulate phase boundaries using separate task assignments and durable handoff files. Never claim unsupported lifecycle operations were performed.
+
+Begin with Squad 1 only. Do not start Squad 2 until Squad 1's outputs have been integrated and its handoff gate has passed. Do not begin broad product implementation until the relevant architecture, security, product, and founder-approval gates have been satisfied.

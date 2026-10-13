@@ -1,0 +1,53 @@
+# Real documents and personal data: never commit (decision D-014, test-data rules)
+*.pdf
+!tests/fixtures/synthetic/**/*.pdf
+real_docs/
+personal_data/
+private_data/
+data/
+uploads/
+quarantine/
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+secrets/
+credentials*
+*.tfvars
+*.tfstate
+*.tfstate.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local-only scratch
+Screenshot*.png
+scratch/
+logs/
+*.log

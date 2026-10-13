@@ -1,0 +1,31 @@
+#!/bin/sh
+# Blocks secrets and Indian personal identifiers from entering git (D-014, SEC-REQ secrets hygiene).
+# Scans added lines of staged non-markdown files. Docs (*.md) are excluded because they discuss formats.
+# Synthetic test fixtures must carry the word SYNTHETIC on the same line to be allowed.
+
+fail=0
+files=$(git diff --cached --name-only --diff-filter=ACM | grep -v '\.md$')
+[ -z "$files" ] && exit 0
+
+for f in $files; do
+  added=$(git diff --cached -U0 -- "$f" | grep '^+' | grep -v '^+++' | grep -v 'SYNTHETIC')
+  [ -z "$added" ] && continue
+  check() {
+    if printf '%s\n' "$added" | grep -Eq -e "$1"; then
+      echo "BLOCKED: $2 pattern in $f"
+      fail=1
+    fi
+  }
+  check 'AKIA[0-9A-Z]{16}' 'AWS access key'
+  check '-----BEGIN [A-Z ]*PRIVATE KEY' 'private key'
+  check 'sk-[A-Za-z0-9_-]{20,}' 'API secret key'
+  check 'gh[pousr]_[A-Za-z0-9]{30,}' 'GitHub token'
+  check '(^|[^A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z]([^A-Za-z0-9]|$)' 'PAN-like value'
+  check '(^|[^0-9])[2-9][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}([^0-9]|$)' 'Aadhaar-like 12-digit number'
+done
+
+if [ "$fail" -ne 0 ]; then
+  echo "Commit blocked. Remove the value, or mark a synthetic fixture line with the word SYNTHETIC."
+  exit 1
+fi
+exit 0
