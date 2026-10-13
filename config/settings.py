@@ -131,3 +131,10 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {"wealthops": {"handlers": ["console"], "level": "INFO"}},
 }
+
+# --- LLM provider (D-024). "fake" is the default; the key is read from the environment only, never stored. ---
+EXTRACTION_PROVIDER = os.environ.get("EXTRACTION_PROVIDER", "fake")
+if EXTRACTION_PROVIDER not in ("fake", "anthropic"):
+    raise RuntimeError("EXTRACTION_PROVIDER must be 'fake' or 'anthropic'")
+LLM_MAX_CALLS_PER_DAY = int(os.environ.get("LLM_MAX_CALLS_PER_DAY", "50"))
+CONSENT_REGISTER = BASE_DIR / "data" / "consent_register.txt"

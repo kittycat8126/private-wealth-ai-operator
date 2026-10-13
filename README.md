@@ -43,3 +43,25 @@ queries really run as the non-owner role. The extraction_core package has its ow
 `extraction_core/tests` (run `python -m pytest extraction_core/tests`).
 
 See `docs/engineering/m1-backend-notes.md` for design notes and known limits.
+
+## Real provider (Anthropic) and the live smoke test
+
+Default is `EXTRACTION_PROVIDER=fake` (no network). To use the Anthropic first-party API (D-024: masked text only,
+synthetic or own_family workspaces only, third_party always refused) put these in `.env` yourself (never paste the key in chat):
+
+```
+EXTRACTION_PROVIDER=anthropic
+ANTHROPIC_API_KEY=...            # workspace-scoped key with a hard spend limit (see docs/ai/provider-diligence-2026-10-13.md)
+ANTHROPIC_MODEL=claude-haiku-5-5 # optional; this is the pinned default
+LLM_MAX_CALLS_PER_DAY=50         # optional
+```
+
+An own_family workspace additionally needs a non-empty `data/consent_register.txt` (the `data/` folder is gitignored).
+Kill switch: `EXTRACTION_LLM_DISABLED=1`. One real call on one PDF:
+
+```powershell
+.\.venv\Scripts\python manage.py live_smoke --workspace <workspace-uuid> --pdf <path-to.pdf>
+```
+
+It prints field keys, statuses, flags and pages; values and quotes are printed only for synthetic workspaces.
+It exits non-zero on any failure. Its calls are not counted toward the daily cap.

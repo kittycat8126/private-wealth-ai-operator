@@ -31,6 +31,14 @@ class GatewayUnavailable(Exception):
         self.reason = reason
 
 
+def register_provider(provider_type: type, data_classes: set[str] | frozenset[str]) -> None:
+    """Called from app config only. Real providers may serve synthetic/own_family data and nothing else (D-010, D-024)."""
+    allowed = frozenset(data_classes)
+    if not allowed or not allowed <= {"synthetic", "own_family"}:
+        raise ValueError("a provider may be registered for synthetic and own_family only")
+    REGISTERED[provider_type] = allowed
+
+
 def set_kill_switch(on: bool) -> None:
     global _kill
     _kill = on
