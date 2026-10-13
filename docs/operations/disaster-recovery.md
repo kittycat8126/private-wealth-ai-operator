@@ -38,7 +38,7 @@ No industry benchmark is claimed; the numbers are set by need and verified by me
 | DR-S02 | Data corruption or accidental delete (logical) | Bug, human error | Point-in-time recovery or snapshot restore into restore target, extract the missing rows or objects, apply with a reviewed script; or full restore if wide | BKP-01, OPS-120/121 |
 | DR-S03 | Hosting region or provider outage | Provider incident | Wait if provider ETA is under RTO; otherwise rebuild in a second region from IaC and restore from the separate backup location. Decide at 12 hours of outage. | IaC, backups, DNS |
 | DR-S04 | Production account lost or locked (billing, abuse flag, compromise) | Provider action or attacker | Use the separate backup account to rebuild in a new account; keep billing contact and payment method current; recovery contacts documented | OPS-111, DR-S05 |
-| DR-S05 | Founder unavailable (illness, exams, loss of device, death) | Human | Emergency access package: sealed written instructions and password-manager emergency access held by a trusted person, who can only pause or shut down the service and notify customers, not read data. This tension with SEC-REQ-019 (no standing operator access) and THR-009 is acknowledged: the package grants shutdown and notice, not content access. | Trusted person named by the founder (OQ-DR-1) |
+| DR-S05 | Founder unavailable (illness, exams, loss of device, death) | Human | Emergency access package: sealed written instructions and password-manager emergency access held by a trusted person, who can only pause or shut down the service and notify customers, not read data. This tension with SEC-REQ-019 (no standing operator access) and THR-009 is acknowledged: the package grants shutdown and notices only, never data access: no database, object-store, backup or decryption credentials and no standing access to customer documents are in it. *Amended 2026-10-13 (phase-2 conflict 16); the tension is resolved by construction, subject to A11 confirmation.* | Trusted person named by the founder (OQ-DR-1) |
 | DR-S06 | Founder reduced attention (exam weeks) | Planned | Put the service in paused or read-only mode; announce in advance; alerts digest only; no releases (release freeze, release-and-rollback.md) | Kill switches (RB-008) |
 | DR-S07 | Ransomware or destructive compromise | Attacker | RB-006; rebuild from clean IaC in a new account; restore from locked backups; rotate everything | OPS-113 |
 | DR-S08 | LLM provider outage or withdrawal | Provider | Queue documents; extraction waits; retry with backoff; second provider only if already diligenced (PRIV-030); otherwise notify users that processing is delayed | RB-005 |
@@ -81,7 +81,7 @@ No industry benchmark is claimed; the numbers are set by need and verified by me
 
 ## 9. Open questions
 
-- OQ-DR-1 Who is the trusted person, and does the founder accept a shutdown-only package (conflict with THR-009 flagged to A11)?
+- OQ-DR-1 Who is the trusted person, and does the founder accept a shutdown-only package (no data access; consistent with SEC-REQ-019/THR-009, phase-2 conflict 16)?
 - OQ-DR-2 Do pilot customers accept 48-hour RTO? Interviews should ask what they do when a tool is down for a day.
 - OQ-DR-3 Is a second region worth the cost at any stage before paid launch?
 - OQ-DR-4 Insurance (cyber) as a risk transfer option: out of scope, counsel/finance question.

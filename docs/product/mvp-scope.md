@@ -62,13 +62,15 @@ Priority: M = must for pilot, S = should, C = could. Security IDs refer to docs 
 | MVP-040 | Read-only posture: no credential storage, no bank/provider connections, no payment/trade/filing action, no outbound messages | M | Review of the product shows no such function; see [out-of-scope.md](out-of-scope.md) |
 | MVP-041 | User can delete a document and its derived data on request | M | After deletion the document, its extracted values and its sheet rows are gone from the workspace; backup treatment per [privacy-and-retention](../security/privacy-and-retention.md) |
 | MVP-042 | Default retention period stated to user before first upload | M | Retention text shown and acknowledged; value set in privacy doc (OQ-M4) |
-| MVP-043 | No real client data in development or tests; use synthetic or sanitised documents | M | Test fixtures contain no real personal or financial data |
+| MVP-043 | No real third-party client data in development or tests; use synthetic or sanitised documents. Data class per workspace: `synthetic`, `own_family`, `third_party`. D-014 overrides synthetic-only for the founder's and family's own documents (`own_family`) only; third-party documents stay gated (D-010). *Amended 2026-10-13 (phase-2 conflict 2).* | M | Unit-test fixtures contain no real personal or financial data; own/family documents only in local-only evaluation runs (D-020) |
 | MVP-050 | Weekly summary delivered in-app or as a downloadable page; no email sending in MVP | S | Summary retrievable by the authorised user |
 | MVP-051 | Authentication appropriate for sensitive data (details in security docs) | M | Defined in [security-principles](../security/security-principles.md); not specified here |
 
 ### 5.1 Candidate field set [WA]
 
-Document type, issuer/counterparty, account or folio reference (masked in display), statement or notice date, amount(s), currency, due date, instruction text reference. Final set to be confirmed in interviews (OQ-M1).
+Document type, issuer/counterparty, account or folio reference (masked in display), statement or notice date, amount(s), currency, due date, instruction text reference, payee/beneficiary name, beneficiary_account_last4 (last four digits only) and IFSC. Final set to be confirmed in interviews (OQ-M1).
+
+*Amended 2026-10-13 (phase-2 conflict 5): payee/beneficiary name, beneficiary_account_last4 and IFSC added so bank-detail change detection (SEC-REQ-011, G-05) is possible.*
 
 ## 6. MVP user journey
 
@@ -97,12 +99,12 @@ Targets are proposals for the founder to approve (OQ-M2). No baseline exists; al
 | ID | Metric | Target for "continue" | Measured by |
 |----|--------|-----------------------|-------------|
 | MVP-S1 | Pilot users who complete >= 3 weekly cycles | >= 2 of 3 pilots | Usage log (metadata only) |
-| MVP-S2 | Field-level accuracy of extraction on a labelled set (amounts and dates), before human edit | >= 95% on amounts and dates; 100% of errors either flagged or caught at confirmation | Offline test set; synthetic plus consented documents |
+| MVP-S2 | Field-level accuracy of extraction on a labelled set (amounts and dates), before human edit | >= 95% on amounts and dates. Split (amended 2026-10-13, phase-2 conflict 15): **MVP-S2a flag recall (offline)**, every wrong or unsupported value carries a flag or "unverified" state, measured on the offline set with counts and intervals; **MVP-S2b human catch rate (pilot)**, share of remaining errors a person corrects at confirmation, measured in pilot sessions | Offline test set (S2a); pilot usability sessions (S2b); synthetic plus consented documents |
 | MVP-S3 | Missed items: due items in documents that are absent from the weekly summary | 0 in pilot weeks | Pilot user cross-check against their own list |
 | MVP-S4 | Time saved per week, as reported by the pilot user (baseline recorded in week 0) | Median >= 2 hours/week or >= 30% of baseline, whichever is lower | Self-report; label as self-reported |
 | MVP-S5 | Willingness to pay | >= 2 of 3 pilots agree to a paid continuation or sign a written non-binding intent at a stated price | Conversation record; price point **[OPEN]** (OQ-M3) |
 | MVP-S6 | Trust signal: pilots who upload real (unredacted) documents voluntarily | >= 2 of 3 | Observation |
-| MVP-S7 | Founder effort to reach pilot 1 | <= ~40 build hours [WA]; adjust to the founder's true weekly hours (OQ-M5) | Founder time log |
+| MVP-S7 | Founder effort to reach pilot 1 | Stage-based, not a single figure (amended 2026-10-13, phase-2 conflict 6; all numbers are hypotheses, not evidence). A05 estimates about 135-225 build hours across M0-M5 to the first security gates ([system-overview](../architecture/system-overview.md) s.6); A16 estimates about 27 test hours before the first own/family run and about 85 before a third-party pilot ([testing-strategy](../testing/testing-strategy.md) s.5). The earlier "~40 hours" claim is withdrawn. D-021: staged build, upload/extract/confirm loop first, locally on synthetic then own/family documents; weekly page, hardened sandbox, MFA hosting and third-party gates later. Adjust to the founder's true weekly hours (OQ-M5) | Founder time log |
 
 ## 8. Validation plan (staged, weeks-sized)
 
@@ -135,7 +137,7 @@ Rule: do not proceed to the next stage on a "polite" response. Evidence must be 
 - MVP-A1 [HYP] A person on the family or advisor side will do the weekly upload and confirmation.
 - MVP-A2 [WA] A model-based reader can reach acceptable accuracy on a small number of PDF formats. Unmeasured; no benchmark exists.
 - MVP-A3 [HYP] Spreadsheet-compatible output is acceptable as the "one view" at first.
-- MVP-A4 [WA] Pilots can be run with one family workspace at a time (no multi-tenant dashboard needed).
+- MVP-A4 [WA] Pilots can be run with one family workspace at a time (no multi-tenant dashboard needed). A workspace may have several members: roles Owner, Member, Viewer plus a time-boxed delegate (D-018, SEC-REQ-023); one identity may belong to many workspaces but every request is pinned to one, with no cross-workspace view, search or export. Tenant = family workspace; no organisation entity in the MVP. *Amended 2026-10-13 (phase-2 conflicts 3, 4).*
 - MVP-A5 [OPEN] Where and by whom documents are processed (including any third-party model provider, retention, region) is undecided and affects trust and legal exposure; owner of that decision is the architecture/security squad (see [data-classification](../security/data-classification.md)).
 
 ## 11. Decisions and rationale

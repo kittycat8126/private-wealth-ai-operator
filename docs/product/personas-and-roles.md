@@ -42,7 +42,7 @@ Which roles exist in a given office is itself a hypothesis. A Rs 100 Cr family m
 
 ### 3.2 Resource-level access needs
 
-Candidate resources (HYP; schema not decided): **tenant** (a family office or a CA firm), **family entity** (individual, HUF, company, trust, LLP), **institution account** (bank, demat, MF folio, PMS, AIF), **document**, **obligation** (a due item), **property**, **vendor/contract**, **summary/export**, **connector/mailbox**.
+Candidate resources (HYP; schema not decided): **tenant** (one family workspace; no organisation entity or CA-firm tenant in the MVP, D-018; *amended 2026-10-13, phase-2 conflict 3*), **family entity** (individual, HUF, company, trust, LLP), **institution account** (bank, demat, MF folio, PMS, AIF), **document**, **obligation** (a due item), **property**, **vendor/contract**, **summary/export**, **connector/mailbox**.
 
 Candidate actions: view-metadata, view-content, upload, correct-extraction, confirm-extraction, create-obligation, mark-done, export, share-externally, approve, administer-access.
 
@@ -52,7 +52,7 @@ Access dimensions that cut across job titles (WA for design; real need HYP):
 3. **By document class:** property staff see property documents, not portfolio statements.
 4. **By time:** an external CA gets a bounded engagement window, then access lapses.
 5. **By action:** viewing is not confirming is not approving; no one approves their own request.
-6. **By tenant:** a CA serving 10+ families (FOUNDER_CONTEXT) is a member of many tenants; data must never mix. **OD:** one login across tenants or separate per-tenant identities (assigned to security/identity docs; blocks access design).
+6. **By tenant:** a CA serving 10+ families (FOUNDER_CONTEXT) is a member of many tenants; data must never mix. **Decided (D-018, model M1):** one identity per person with memberships in many family workspaces; every request pinned to one workspace; no cross-workspace view, search or export. *Amended 2026-10-13 (phase-2 conflicts 3, 4).*
 
 ### 3.3 Role-to-resource matrix (proposed starting point, HYP)
 

@@ -28,7 +28,7 @@ Make backups that survive accidental deletion and a compromised production accou
 | BKP-02 | Object storage (uploaded originals, quarantine excluded) | C3 | Bucket versioning plus replication or scheduled copy to a separate account/project with write-once retention | Continuous versioning; copy daily | 35 days rolling for noncurrent versions and copies |
 | BKP-03 | Deletion ledger (RET-011) | C2 | Part of the database; additionally exported as a small content-free file to the backup location | With BKP-01 | Kept longer than backups by design (ledger must outlive the backups it protects) |
 | BKP-04 | Infrastructure definition and config | C1 | Git repository plus IaC; inventory document | Per change | Not applicable |
-| BKP-05 | Secrets inventory and recovery information | C4 metadata | Password manager with emergency access (see DR-S05, tension with THR-009) | On change | Not applicable |
+| BKP-05 | Secrets inventory and recovery information | C4 metadata | Password manager with emergency access (see DR-S05: shutdown and notices only, never data access; phase-2 conflict 16). Recovery secrets that open data are not part of the trusted person's package | On change | Not applicable |
 | BKP-06 | Log store | C2 | Platform retention only; not restored as part of data recovery | See observability 7.1 | Per D-013 outcome |
 
 Not backed up: quarantined uploads (RET-002), caches (RET-005), LLM prompts/completions (not stored, RET-006), ENV-TEST and ENV-STAGING.

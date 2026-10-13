@@ -18,7 +18,7 @@ Map how data would flow through [Company]'s MVP (D-005, a hypothesis), set reten
 | PRIV-A01 | Customers are Indian family offices and CAs/wealth managers (D-004). | Hypothesis |
 | PRIV-A02 | [Company] acts on customer instructions (a processor-like role), but whether it is legally a "data processor" or "data fiduciary" for any data is unknown. | Open decision (counsel) |
 | PRIV-A03 | An LLM provider and a cloud host will be used; neither is chosen. No vendor is selected in this document. | Working assumption |
-| PRIV-A04 | First pilot uses synthetic or explicitly consented documents. | Working assumption |
+| PRIV-A04 | First pilot uses synthetic or explicitly consented documents. Each workspace carries a data class: `synthetic`, `own_family` or `third_party`. D-014 allows the founder's and family's own real documents (`own_family`) in dev/test, run local-only with no hosted backups (D-020); third-party client documents stay gated by D-010 and counsel. *Amended 2026-10-13 (phase-2 conflicts 2, 9).* | Working assumption |
 | PRIV-A05 | Uploaded documents concern identifiable individuals (family members, third-party counterparties), who are not [Company]'s direct users. | Hypothesis |
 
 ## 3. Data-flow map (PRIV-001)
@@ -27,14 +27,14 @@ Map how data would flow through [Company]'s MVP (D-005, a hypothesis), set reten
 flowchart TD
   subgraph Collection
     U[Customer or CA user upload] --> I[Ingestion gateway]
-    E[Forwarded email inbox] --> I
+    E[Forwarded email inbox: deferred, not in MVP, D-007] -.-> I
   end
   I --> S1[File scan: type, size, malware, quarantine]
   S1 -->|reject or quarantine| Q[Quarantine store, short TTL]
   S1 --> RAW[(Raw document store, C3, per-tenant)]
   RAW --> P[Parser/OCR sandbox]
   P --> M[Detect and mask identifiers: Aadhaar, PAN, account numbers]
-  M -->|masked excerpts only| LLM{{LLM provider: third-party subprocessor, region TBD}}
+  M -->|whole masked document text, one document per call| LLM{{LLM provider: third-party subprocessor, region TBD}}
   LLM -->|structured output| V[Validate against schema]
   V --> X[(Extractions and sheet, C3)]
   P --> EMB[(Embeddings and caches, C3, TTL)]
@@ -52,6 +52,8 @@ flowchart TD
   HOST[Cloud host, email, monitoring: subprocessors TBD] --- RAW
 ```
 
+*Amended 2026-10-13 (phase-2 conflict 10): the flow sends the whole masked text of one document to the LLM, as A10 designs it ([ai-data-handling.md](../ai/ai-data-handling.md) AI-D71), not selected excerpts; masking is mandatory before every call (D-019). This needs counsel and provider diligence (LEGAL-Q-004). The embeddings box (EMB) is Later; the MVP has no embeddings (SEC-DEC-002). The email inbox and outbound email are deferred (D-007, D-022).*
+
 Third-party touchpoints requiring diligence: LLM/OCR provider, cloud host, inbound email provider, outbound email provider, error/monitoring tools, backup storage, payment provider (later). All are TBD; no vendor selected here.
 
 ## 4. Retention and deletion rules (RET)
@@ -67,9 +69,9 @@ All durations are Working assumptions for a pilot, to be validated by counsel an
 | RET-005 | Caches (OCR/parse/LLM response) | TTL maximum 24 hours; purge on source deletion. | Working assumption |
 | RET-006 | AI prompts/completions | Not stored in production by default. Debug capture opt-in, maximum 7 days, synthetic first. | Working assumption |
 | RET-007 | Provider-side retention | Contract/configuration target: zero or the shortest available; actual terms must be verified (PRIV-030) and recorded; if provider retention exceeds target, that provider is not used with real data. | Open decision |
-| RET-008 | Application/security logs | No content. Operational logs 90 days. Security/audit logs: duration is a legal question (LEGAL-Q-006; one reported regulatory requirement mentions 180 days, unverified). | Open decision |
+| RET-008 | Application/security logs | No content. Retention is a configuration value, defaulting to 365 days for security and audit logs until counsel answers (LEGAL-Q-006, D-013; reported figures of 180 days and one year are unverified; no legal conclusion is drawn). Operational (non-security) log retention is also configurable; the earlier 90-day figure is superseded as a default. *Amended 2026-10-13 (phase-2 conflict 8).* | Open decision |
 | RET-009 | Consent and instruction records | Keep for the contract term plus a period set by counsel (LEGAL-Q-008); contain no document content. | Open decision |
-| RET-010 | Backups | Encrypted; maximum 35-day rolling expiry; deletion propagates by expiry, not by editing backups; restore procedure re-applies the deletion ledger so deleted data is not resurrected. | Working assumption |
+| RET-010 | Backups | Encrypted; maximum 35-day rolling expiry (hosted environments only; first real-document runs are local-only with no hosted backups, and their data is deleted after each declared test session, D-020; the founder declares the session; *amended 2026-10-13, phase-2 conflict 9*); deletion propagates by expiry, not by editing backups; restore procedure re-applies the deletion ledger so deleted data is not resurrected. | Working assumption |
 | RET-011 | Deletion ledger | Keep a minimal record (object IDs, time, requester) of what was deleted, no content, to support restore re-deletion and audit. | Working assumption |
 | RET-012 | Exports and emailed summaries held by customers | Outside [Company] control after delivery; warn in product and contract. Prefer links to the authenticated view. | Working assumption |
 | RET-013 | Staff access records | Retain with security logs per RET-008. | Open decision |
@@ -83,8 +85,8 @@ Context: a CA may upload on behalf of a family; the family members and counterpa
 
 Proposed operating model (Working assumption, subject to counsel):
 
-1. **Roles recorded per tenant:** Owner organisation (family office or CA firm), Authorised users, and Data subjects named in the workspace (families/entities). Each upload is tagged to a family/entity workspace.
-2. **Instruction record:** at onboarding, the customer organisation records in writing (a) the purpose (document extraction and summaries), (b) the categories of documents it will upload, (c) that it has authority and any needed consents from the individuals concerned, (d) permitted subprocessors, (e) retention choice, (f) a named contact for deletion and access requests.
+1. **Roles recorded per tenant:** the tenant is one family workspace and there is no organisation entity in the MVP (SEC-DEC-005; *amended 2026-10-13, phase-2 conflict 3*). Roles are Owner, Member, Viewer and a time-boxed delegate (D-018): the Owner (a family member, or a CA on the family's behalf), Authorised users, and Data subjects named in the workspace (families/entities). Each upload is tagged to a family/entity workspace.
+2. **Instruction record:** at onboarding, the customer (the workspace Owner) records in writing (a) the purpose (document extraction and summaries), (b) the categories of documents it will upload, (c) that it has authority and any needed consents from the individuals concerned, (d) permitted subprocessors, (e) retention choice, (f) a named contact for deletion and access requests.
 3. **CA-to-family chain:** a CA firm acting for several families must hold per-family authority; [Company] records the CA's attestation per family workspace and exposes a revoke action; revocation triggers RET-014 deletion for that workspace.
 4. **Purpose limitation:** data is used only to deliver the service to that tenant; no cross-tenant use; no model training on customer data by [Company]; provider training use must be verified off (PRIV-030).
 5. **Pilot with real documents:** requires explicit written consent per individual or entity whose data is in the documents, in plain language, naming the AI provider category and region once known, plus a deletion option. Synthetic documents need none.
@@ -118,7 +120,7 @@ Gate: no provider receives real C3 data until items 1-6 and 9 are recorded as ve
 
 1. Must customer data stay in India for any customer segment (for instance entities that are themselves regulated, or customer contracts)? (LEGAL-Q-004, LEGAL-Q-005)
 2. Do the CAs/families themselves have residency expectations, and what do interviews show? (Hypothesis, unvalidated.)
-3. Can the LLM provider process in India or guarantee no cross-border transfer? If not, is masked-excerpt transfer acceptable to customers and counsel? (LEGAL-Q-004)
+3. Can the LLM provider process in India or guarantee no cross-border transfer? If not, is transfer of whole masked document text acceptable to customers and counsel? (LEGAL-Q-004)
 4. Are logs, backups and support tools also India-resident? Transfers via support or monitoring tools are easy to miss.
 5. Are any customers NRIs or holders of foreign assets/documents, so that foreign law may apply? (LEGAL-Q-010)
 
@@ -148,7 +150,7 @@ For each: facts to give counsel, then the question. Timing column: P = needed be
 | LEGAL-Q-001 | Which Indian laws, if any, apply to [Company]'s collection and processing of statements and capital-call notices for the pilot, and from what dates (DPDP Act and Rules phase-in, s.43A/SPDI until omission, IT Act generally)? | Product description (D-005), document types, categories in [data-classification.md](data-classification.md), pilot dates, customer types. | P |
 | LEGAL-Q-002 | In the arrangement where a CA or family office uploads documents about family members and third parties, is [Company] a data fiduciary, a data processor, or something else, and does that differ by data category? | Role model in s.5, contract flow, who decides purposes. | P |
 | LEGAL-Q-003 | What notice, consent or other basis is needed for individuals whose data is in uploaded documents (not our direct users), and is the CA's attestation sufficient evidence? What must the pilot consent form say? | Consent model s.5, document categories, pilot design. | P |
-| LEGAL-Q-004 | Do any rules restrict transfer or processing of this data outside India, including to an LLM provider processing masked excerpts? Are there notifications or restrictions that could name specific countries? | Provider region facts (to be verified), masking design, data categories. | P |
+| LEGAL-Q-004 | Do any rules restrict transfer or processing of this data outside India, including to an LLM provider processing whole masked document text? Are there notifications or restrictions that could name specific countries? | Provider region facts (to be verified), masking design, data categories. | P |
 | LEGAL-Q-005 | If a customer is a SEBI- or RBI-regulated entity or a wealth manager/PMS/AIF manager, do outsourcing, cloud or localisation directions bind us contractually through them? Are CAs or unregulated family offices affected? | Customer list types, services, hosting region. | P (customer-dependent) |
 | LEGAL-Q-006 | Do CERT-In directions (incident reporting, log retention) apply to [Company]; what incidents trigger what reporting; what log duration and location? | Architecture facts, log types, hosting. | P |
 | LEGAL-Q-007 | What breach-notification duties will apply to us as processor or fiduciary, to whom, and in what time; what contract clauses should we require of providers? | Incident process (A11), roles from Q-002. | P |

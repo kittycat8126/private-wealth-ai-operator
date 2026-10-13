@@ -7,6 +7,8 @@
 
 Labels: [VF] Verified fact, [WA] Working assumption, [HYP] Hypothesis, [OPEN] Open decision, [APP] Approved decision (D-002, D-007, D-008, D-009, D-011, D-012, D-014, D-015 only). PROPOSED: no API exists; nothing has been tested or reviewed. Role-to-permission mapping is a proposal for A15 to confirm in `identity-and-access-control.md` and `authorization-and-approval-flows.md`; where A15's document differs, A15's wins and this file is updated.
 
+*Amended 2026-10-13 (phase-2 conflict 7): the routes in this document are **internal server routes** used by the server-rendered web application (ADR-011). There is no public API, no third-party API client and no API key; "endpoint" and "API" below mean internal routes, and the `/v1` path prefix is a naming convention, not a public contract.*
+
 ## 1. Purpose and scope
 
 Concrete list of the MVP's HTTP endpoints with authorisation rule, request/response shape (illustrative JSON only), error cases, concurrency/idempotency behaviour, audit event and data classification, plus the negative-case (BOLA/IDOR) table. Conventions are in [api-design-standards.md](api-design-standards.md); error bodies in [error-handling.md](error-handling.md). Endpoints for sign-in, MFA, sessions, invitations and grant management belong to A15 and are only reserved here (s.5). Everything outside this list is out of scope for the MVP (email ingestion D-007, chat, search, integrations, notifications).
@@ -111,6 +113,8 @@ Status of a document or workspace deletion, including the verification result pe
 Sign-in, MFA, session, step-up challenge, user invitation, grant creation/revocation/listing (`/v1/workspaces/{id}/grants...`), attestation record/revoke, notification of owners. These must use the same standards (API-002, API-005, ERR model). The data tables are in [database-design.md](../data/database-design.md) s.4.2.
 
 ## 6. Authorisation summary
+
+*Amended 2026-10-13 (phase-2 conflict 4): the role set is Owner, Member, Viewer plus a time-boxed delegate (D-018). Viewer is read-only; its column is to be added to the matrix before the authorisation test is written.*
 
 | Endpoint | owner | member | delegate | no grant |
 |----------|:-----:|:------:|:--------:|:--------:|

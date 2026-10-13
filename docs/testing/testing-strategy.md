@@ -176,13 +176,13 @@ Limit (VF): the author of a feature also writes its tests, so shared blind spots
 
 | ID | Where | Tension | Proposed resolution |
 |----|-------|---------|--------------------|
-| TS-C01 | MVP-043, SEC-INV-014, SEC-REQ-029, SEC-REQ-031 say synthetic data only in dev/test and no customer documents on laptops | APP D-014 allows real own/family documents before gates | Treat D-014 as an override for own/family data only; A01/A11 to amend. This plan implements D-014 hygiene in E-OWN |
+| TS-C01 | MVP-043, SEC-INV-014, SEC-REQ-029, SEC-REQ-031 say synthetic data only in dev/test and no customer documents on laptops | APP D-014 allows real own/family documents before gates | Treat D-014 as an override for own/family data only. Amended 2026-10-13 (phase-2 conflict 2): mvp-scope MVP-043 and security-principles SEC-INV-014/SEC-REQ-029/031 now say so. This plan implements D-014 hygiene in E-OWN |
 | TS-C02 | SEC-REQ-010, G-11, T1 scope and ABUSE-012 assume a weekly summary email | APP D-007 and MVP-050: in-app only, no email | G-11 becomes a decision record plus a test that no outbound mail path exists (TEST-143) |
 | TS-C03 | SEC-REQ-011 and G-05 require bank-detail change detection; the candidate field set (mvp-scope 5.1) has no beneficiary account, IFSC or payee field | A field cannot be compared if it is not extracted | Add payee, beneficiary account suffix and IFSC to the field set (WR-001 already lists payee) |
-| TS-C04 | MVP-S7 (about 40 build hours to pilot 1) | Section 5 estimates about 85 hours of testing alone for G-01..G-12 | Founder to reset MVP-S7 or accept a smaller T1 scope; A01 owns |
+| TS-C04 | MVP-S7 (about 40 build hours to pilot 1) | Section 5 estimates about 85 hours of testing alone for G-01..G-12 | MVP-S7 amended 2026-10-13 (phase-2 conflict 6) to a stage-based hypothesis (A05 135-225 h, A16 about 27 h before first own/family run and about 85 h before a pilot; D-021 staged build); founder still decides scope; A01 owns |
 | TS-C05 | WR-005 lists "expected-but-missing" in the summary | Not among the MVP-031 summary categories | Tests cover MVP-031 categories only; expected-but-missing deferred (OPEN) |
 | TS-C06 | D-014 requires "delete-everything after each test"; "changed since last week" and MVP-S1 need multi-week persistence | A multi-week real-data series cannot satisfy per-test deletion | Treat a declared multi-week series as one session with a fixed end date and purge; use synthetic multi-week sets for "changed" logic. Founder to confirm (OQ-TS-01) |
-| TS-C07 | MVP-S2 "100% of errors either flagged or caught at confirmation" | "Caught" depends on a human | The offline test measures flag recall (system); the human catch rate is measured in pilot usability sessions |
+| TS-C07 | MVP-S2 "100% of errors either flagged or caught at confirmation" | "Caught" depends on a human | The offline test measures flag recall (system); the human catch rate is measured in pilot usability sessions. Resolved 2026-10-13 (phase-2 conflict 15): mvp-scope splits MVP-S2 into S2a (flag recall, offline) and S2b (human catch rate, pilot) |
 
 ## 14. Risks and mitigations
 

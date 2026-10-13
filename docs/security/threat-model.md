@@ -8,7 +8,7 @@ Labels: Verified fact / Working assumption / Hypothesis / Open decision / Approv
 
 ## 1. Purpose and scope
 
-Identify assets, actors, entry points, trust boundaries, threats, mitigations, residual risks and verification methods for the MVP hypothesis (D-005): small multi-tenant pipeline; upload (and possibly email-forward) of bank/MF/PMS/AIF statements and capital-call notices; sandboxed parsing; LLM extraction; consolidated sheet; weekly "due / changed" summary by dashboard and email. Out of scope: bank integrations, custody, execution, mobile apps, mailbox OAuth, calendar, accounting integrations (Later). Method: STRIDE-style walk of data flows plus the 16 scenarios in `My instructions/MasterAgent.txt` section 5.D. Frameworks are guidance only (versions in [security-principles.md](security-principles.md) section 3); no compliance is claimed.
+Identify assets, actors, entry points, trust boundaries, threats, mitigations, residual risks and verification methods for the MVP hypothesis (D-005): small multi-tenant pipeline; upload (email forwarding deferred, D-007) of bank/MF/PMS/AIF statements and capital-call notices; sandboxed parsing; LLM extraction; consolidated sheet; weekly "due / changed" summary by dashboard and downloadable page (no email in the MVP, D-007/D-022, MVP-050). *Amended 2026-10-13 (phase-2 conflict 1): email-related rows below (AST-03 email copies, EP-04/EP-06/EP-07, THR-018, THR-020, C-01, C-04) describe deferred "Later" scenarios and are not MVP threats; they are kept for reuse if email is ever added.* Out of scope: bank integrations, custody, execution, mobile apps, mailbox OAuth, calendar, accounting integrations (Later). Method: STRIDE-style walk of data flows plus the 16 scenarios in `My instructions/MasterAgent.txt` section 5.D. Frameworks are guidance only (versions in [security-principles.md](security-principles.md) section 3); no compliance is claimed.
 
 Cross-references: invariants SEC-INV and requirements SEC-REQ are in [security-principles.md](security-principles.md); attacker stories in [abuse-cases.md](abuse-cases.md); data classes in [data-classification.md](data-classification.md) and retention in [privacy-and-retention.md](privacy-and-retention.md) (A14, may not yet exist).
 
@@ -78,16 +78,14 @@ flowchart LR
     DOC["Documents and emails (untrusted data)"]
     ATK["Attackers and fraudsters"]
   end
-  subgraph TB2["TB2 [Company] application (trusted code)"]
+  subgraph TB2["TB2 [Company] application (trusted code): TB2a web process, TB2b worker"]
     WEB["Web/API with authn + authz policy"]
-    ING["Inbound email handler (optional)"]
     ORCH["Job orchestrator"]
     VAL["Schema + rule validation + provenance"]
     SUM["Summary builder (validated records only)"]
-    MAIL["Outbound mail composer"]
   end
   subgraph TB3["TB3 Sandbox: no network, no secrets, resource limited"]
-    PARSE["File scan and parser"]
+    PARSE["Parser (scanner sits in TB3b)"]
   end
   subgraph TB4["TB4 Data stores (tenant-scoped, encrypted)"]
     DB[("Records DB")]
@@ -97,7 +95,6 @@ flowchart LR
   end
   subgraph TB5["TB5 Third parties"]
     LLM["LLM provider (egress only, no tools)"]
-    EML["Email delivery provider"]
   end
   subgraph TB6["TB6 Operator plane"]
     OPS["Founder: console, CI, secrets store"]
@@ -105,8 +102,6 @@ flowchart LR
   U -->|TLS, MFA| WEB
   ATK -.->|attacks| WEB
   DOC -->|upload| WEB
-  DOC -->|forward| ING
-  ING --> ORCH
   WEB --> ORCH
   ORCH -->|bytes| PARSE
   PARSE -->|text only| ORCH
@@ -115,8 +110,8 @@ flowchart LR
   VAL --> DB
   WEB <--> DB
   WEB <--> OBJ
-  DB --> SUM --> MAIL --> EML
-  EML -->|summary| U
+  DB --> SUM
+  SUM -->|in-app and download| WEB
   WEB --> AUD
   DB --> BAK
   OBJ --> BAK
@@ -125,6 +120,8 @@ flowchart LR
 ```
 
 Boundary rules (proposed): data crossing TB1 to TB2 is validated and authorised; TB2 to TB3 sends bytes in and receives text out only; TB2 to TB5 LLM sends the minimum text of one document and treats the response as untrusted; the sandbox TB3 has no route to TB4 or TB5; TB6 access to TB4 is consent-gated and audited.
+
+*Amended 2026-10-13 (phase-2 conflict 13): A11 accepts A05's refinements in [trust-boundaries.md](../architecture/trust-boundaries.md) s.4: TB2 is split into TB2a (web process, no outbound network) and TB2b (worker, egress to the LLM endpoint only); the malware scanner moves to TB3b (signature updates only, no DB or secrets) so the parser in TB3 has no network; the inbound email handler, outbound mail composer, email delivery provider and email/scanner webhooks are removed (D-007, MVP-D3). Recorded on behalf of A11 by the amendment editor; not independently reviewed.*
 
 ## 7. Scenario applicability
 
@@ -261,6 +258,7 @@ Common fields: **Status** for every control below is "Proposed, not implemented"
 - **Recovery:** Revoke operator sessions; customer notification; contractual remedy.
 - **Tests:** Access without consent denied; audit entry present; inspection of laptop for customer data (checklist).
 - **Owner:** Founder with A11 oversight. **Status:** Proposed. See ESC-001.
+- *Amended 2026-10-13 (phase-2 conflict 16): the trusted-person emergency shutdown package (disaster-recovery DR-S05) grants shutdown and customer notices only, never data access; it does not widen this threat.*
 
 ### THR-011 Secrets in source control and logs
 - **Scenario:** A model API key committed in an early commit; or a stack trace or debug log records PDF passwords and tokens.
@@ -367,7 +365,7 @@ Design-level recommendations SEC-DEC-001 to SEC-DEC-005 are in [security-princip
 | C-01 | D-005 "uploaded or forwarded" documents | Email forwarding creates an inbound spoofable channel (THR-020) and a parser path fed by non-authenticated senders | Upload-only for T1; forwarding only after SEC-REQ-021 |
 | C-02 | "No stored credentials" | PDF passwords for protected statements are credential-like (ASM-007) | Transient use only; SEC-REQ-007; confirm in interviews |
 | C-03 | Product may want document Q&A or search | Embeddings/search add cross-tenant and deletion risk | Defer; re-run threat model first (SEC-DEC-002) |
-| C-04 | Weekly summary "by email" | Email is an uncontrolled channel for AST-03 | Minimal content or link to dashboard (OQ-02) |
+| C-04 | Weekly summary "by email" | Email is an uncontrolled channel for AST-03 | Closed for the MVP: no email (D-007); controls deferred (OQ-02). *Amended 2026-10-13 (phase-2 conflict 1).* |
 | C-05 | "Read-only, nothing moves your money" | True of [Company], but fraudulent documents (THR-016) can still cause loss through the user | Fraud-signal flags and careful wording; do not market as "safe to act on" |
 | C-06 | D-004 CAs as channel | A CA account spans many families, enlarging blast radius | Per-family grants; MFA mandatory (SEC-REQ-023) |
 

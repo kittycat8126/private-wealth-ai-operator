@@ -7,6 +7,8 @@
 
 Labels: [VF] Verified fact, [WA] Working assumption, [HYP] Hypothesis, [OPEN] Open decision, [APP] Approved decision (D-002, D-007, D-008, D-009, D-011, D-012, D-014, D-015 only). PROPOSED: no API exists; nothing has been tested or reviewed. Squad 2 has no separate backend/API agent (A06 is not in the D-015 roster), so A08 sets API standards here; a later backend agent or A05's ADR may refine them. Items depending on A05's framework/hosting choice are tagged **[A05-ADR]**.
 
+*Amended 2026-10-13 (phase-2 conflict 7): the routes in this document are **internal server routes** used by the server-rendered web application (ADR-011). There is no public API, no third-party API client and no API key; "endpoint" and "API" below mean internal routes, and the `/v1` path prefix is a naming convention, not a public contract.*
+
 ## 1. Purpose and scope
 
 Cross-cutting rules every MVP endpoint follows: URL shape, authentication/authorisation placement, validation, pagination, versioning, idempotency, concurrency, rate limits, async operations, data minimisation in responses. The endpoint list is in [api-contracts.md](api-contracts.md); error behaviour in [error-handling.md](error-handling.md); data rules in [database-design.md](../data/database-design.md). Authentication mechanisms, sessions, MFA, role semantics and step-up are A15's (`identity-and-access-control.md`, `authorization-and-approval-flows.md`) and are referenced, not specified. The API is first-party only (the product's own web app); there is no public or partner API in the MVP (integrations are out of scope, OOS-010/013).

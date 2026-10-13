@@ -78,7 +78,7 @@ Not in the picture on purpose: banks, mutual funds, PMS/AIF portals, email inbox
 
 ## 6. Build order (technical roadmap, Hypothesis)
 
-Hours are guesses for one person at 10 h/week and are not evidence. MVP-S7 allows about 40 build hours for the tool; adding the T1 security gates is very likely to exceed that (Hypothesis). The founder should decide whether to accept a longer build or to cut scope (for example, defer the weekly page until extraction and review work).
+Hours are guesses for one person at 10 h/week and are not evidence. The earlier MVP-S7 figure of about 40 build hours is withdrawn; MVP-S7 is now stage-based and refers to this table and A16's testing estimates, all hypotheses (amended 2026-10-13, phase-2 conflict 6; D-021 staged build). The founder should decide whether to accept a longer build or to cut scope (for example, defer the weekly page until extraction and review work).
 
 | Step | Content | Data allowed (D-014, D-010) | Rough effort (Hypothesis) |
 |------|---------|------------------------------|---------------------------|
@@ -108,7 +108,7 @@ Email forwarding or inbox ingestion; any bank, MF, PMS, AIF or account-aggregato
 1. [security-principles.md](../security/security-principles.md) s.1 and SEC-REQ-010/G-11 describe a summary email; mvp-scope MVP-050/MVP-D3 and D-007 say no email in MVP. Architecture follows mvp-scope (no mail component). G-11 can be closed as "no email in MVP".
 2. [mvp-scope.md](../product/mvp-scope.md) MVP-043 and SEC-REQ-029 say only synthetic data in dev/test; D-014 allows the founder's and family's real documents locally. Architecture adds a "personal-data dev" class (deployment-architecture s.4).
 3. mvp-scope MVP-A4 and OOS-023 ("one authorised user per workspace") versus SEC-REQ-023 and ASM-005 (CA with several tenants). Architecture supports memberships (user to many tenants) with roles owner, member, delegate and nothing richer.
-4. [privacy-and-retention.md](../security/privacy-and-retention.md) s.5 models a CA firm as an owner organisation over family workspaces; SEC-DEC-005 says tenant = family. Architecture models tenant = family and has no organisation entity in MVP. Needs A08/A14 alignment.
+4. [privacy-and-retention.md](../security/privacy-and-retention.md) s.5 models a CA firm as an owner organisation over family workspaces; SEC-DEC-005 says tenant = family. Architecture models tenant = family and has no organisation entity in MVP. *Amended 2026-10-13 (phase-2 conflict 3): privacy-and-retention s.5, personas, domain-model and database-design now state tenant = family workspace with no organisation entity.*
 5. RET-008 (90 days operational logs) versus D-013. Architecture makes log retention a configuration value and proposes a longer default until counsel answers (ADR-009).
 6. privacy-and-retention s.3 diagram includes forwarded email and embeddings; the MVP architecture has neither.
 

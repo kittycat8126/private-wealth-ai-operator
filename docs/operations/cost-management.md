@@ -19,7 +19,7 @@ Estimate the operating cost of the baseline (D-016) for three stages, set a mont
 | COST-A02 | Volume S0: 20 to 100 documents per month. S1: 100 to 400 documents per month. Each document 5 to 15 pages. | HYP (no interviews yet) |
 | COST-A03 | Text volume 500 to 1,500 tokens per page after parsing and masking, so 2,500 to 22,500 input tokens per document; output about 1,000 tokens. | HYP (to measure with synthetic documents) |
 | COST-A04 | Exchange rate for conversion: ₹90 per US dollar for planning; the real rate, card fees and GST on foreign-currency invoices are not computed. | WA, unverified |
-| COST-A05 | One extraction call per document plus up to one retry; summaries are built from validated records without an LLM, or with one small call per tenant per week. | WA (SEC-DEC-003) |
+| COST-A05 | One extraction call per document plus up to one retry; summaries are built from validated records without an LLM (A10 AI-D04; the earlier option of one small summary call per tenant per week is removed, amended 2026-10-13, phase-2 conflict 11). | WA (SEC-DEC-003) |
 
 ## 3. Estimate method
 

@@ -4,11 +4,13 @@
 - **Owner:** A11 (Principal Security Architect)
 - **Last updated:** 2026-10-13
 
-Labels used: Verified fact / Working assumption / Hypothesis / Open decision / Approved decision. Only D-002 (India first) is an Approved decision (D-001, the company name, is open). Every control here is **PROPOSED**. Nothing is implemented, tested or reviewed (verified fact: repository has no code, see [repository-assessment](../engineering/repository-assessment.md)).
+Labels used: Verified fact / Working assumption / Hypothesis / Open decision / Approved decision. Approved decisions are recorded in the decision log (for example D-002, D-007, D-014, D-018, D-019, D-020, D-021, D-022); D-001, the company name, is open. Every control here is **PROPOSED**. Nothing is implemented, tested or reviewed (verified fact: repository has no code, see [repository-assessment](../engineering/repository-assessment.md)).
 
 ## 1. Purpose and scope
 
-This document defines the security principles, the non-negotiable invariants (SEC-INV), the verifiable security requirements (SEC-REQ), and the minimum security bar for first use with real documents. It is scoped to the MVP hypothesis (D-005, Hypothesis): a small multi-tenant pipeline that takes uploaded or forwarded statements and capital-call notices, extracts fields with an LLM, and delivers one consolidated sheet plus a weekly "due / changed" summary by dashboard and email. Later-phase items are marked "Later".
+This document defines the security principles, the non-negotiable invariants (SEC-INV), the verifiable security requirements (SEC-REQ), and the minimum security bar for first use with real documents. It is scoped to the MVP hypothesis (D-005, Hypothesis): a small multi-tenant pipeline that takes uploaded or forwarded statements and capital-call notices, extracts fields with an LLM, and delivers one consolidated sheet plus a weekly "due / changed" summary by dashboard and downloadable page. Later-phase items are marked "Later".
+
+*Amended 2026-10-13 (phase-2 conflict 1): the MVP is upload-only with no product email (D-007, D-022, MVP-050). Email-related requirements below (SEC-REQ-010 email part, SEC-REQ-021, AUTHZ-058) are kept as deferred controls and are not MVP gates.*
 
 Related: [threat-model.md](threat-model.md), [abuse-cases.md](abuse-cases.md), [data-classification.md](data-classification.md) and [privacy-and-retention.md](privacy-and-retention.md) (owned by A14, may not exist yet), [decision-log](../engineering/decision-log.md), `My instructions/MasterAgent.txt` sections 3, 5.D, 6.
 
@@ -18,9 +20,9 @@ Related: [threat-model.md](threat-model.md), [abuse-cases.md](abuse-cases.md), [
 |----|-----------|-------|
 | ASM-001 | Initial customers are small/mid-size Indian family offices and the CAs/wealth managers serving them (D-004). | Hypothesis (zero interviews so far) |
 | ASM-002 | MVP is read-only: no bank integrations, no stored banking credentials, no custody, no execution (D-005). | Hypothesis |
-| ASM-003 | An LLM from an external provider is used for extraction and possibly summary prose. Provider and region are not chosen. | Working assumption |
+| ASM-003 | An LLM from an external provider is used for extraction only. The summary and sheet are built by code from confirmed records and are LLM-free (A10 AI-009, SEC-DEC-003). Provider and region are not chosen. *Amended 2026-10-13 (phase-2 conflict 11).* | Working assumption |
 | ASM-004 | One founder is simultaneously developer, operator, support and sole admin. Time is limited (student, placements, GATE). | Verified fact (FOUNDER_CONTEXT.md) |
-| ASM-005 | A "tenant" is one family/family office. A CA or wealth manager is a delegated principal who may hold access to many tenants, so tenant isolation must hold even for a user legitimately in several tenants. | Working assumption |
+| ASM-005 | A "tenant" is one family workspace; there is no organisation entity in the MVP (SEC-DEC-005). A CA or wealth manager is one identity with memberships in many workspaces (D-018, model M1); every request is pinned to one workspace and there is no cross-workspace view, search or export, so tenant isolation must hold even for a user legitimately in several tenants. *Amended 2026-10-13 (phase-2 conflicts 3, 4).* | Working assumption |
 | ASM-006 | Documents contain account numbers, PAN, holdings, capital-call amounts and beneficiary bank details. Treat them as highly sensitive. Formal classes belong to A14. | Working assumption |
 | ASM-007 | Bank PDFs are often password-protected, so users may need to supply a PDF password. That is a credential-like input. | Working assumption (to validate in interviews) |
 | ASM-008 | Indian regulatory obligations (DPDP Act, CERT-In, RBI, SEBI) apply in ways not yet reviewed. This document gives no legal conclusion. | Open decision (qualified legal review needed) |
@@ -70,10 +72,12 @@ An invariant is a property that must hold in every state. Violating one is a rel
 | SEC-INV-011 | Uploaded files are hostile. They are processed only in a sandboxed, network-less, resource-limited worker, and are never rendered or executed in the main application context. | Fuzz and malicious-sample tests; sandbox configuration inspection. |
 | SEC-INV-012 | Revoking a user, delegate or share removes access across sessions, tokens, signed URLs and queued jobs within the stated target time (proposed: 5 minutes). | Revocation test with timing measurement. |
 | SEC-INV-013 | Data is sent to an external AI provider only if that provider's retention, training, region and subprocessor terms have been read, recorded in a register, and accepted by the founder for that data class. | Subprocessor register entry exists with date and link before real data is used (gate item G-09). |
-| SEC-INV-014 | Production customer data is never used in development, test, demos or prompts experiments. | Environment separation inspection; data-source check in CI fixtures. |
+| SEC-INV-014 | Production customer data is never used in development, test, demos or prompts experiments. Data class is a tenant attribute: `synthetic`, `own_family` or `third_party`. Per D-014, the founder's and family's own real documents (`own_family`) may be used in dev/test, local-only per D-020; this does not extend to `third_party` data, which stays gated by D-010 and G-01..G-12. A synthetic sentinel tenant is not allowed in production (phase-2 conflict 14); the canary runs in staging. *Amended 2026-10-13 (phase-2 conflicts 2, 14).* | Environment separation inspection; data-source check in CI fixtures; tenant data class recorded and checked. |
 | SEC-INV-015 | Deletion removes the data from primary stores, derived data (extracted text, records, embeddings if any), caches and logs, and backups expire within a documented window. | Deletion test with canary documents; backup retention config inspection. See [privacy-and-retention.md](privacy-and-retention.md). |
 
 ## 6. Security requirements (SEC-REQ)
+
+Data classes: `synthetic`, `own_family` (founder's and family's own documents, allowed in dev/test by D-014), `third_party` (gated by D-010). *Amended 2026-10-13 (phase-2 conflict 2).*
 
 Tiers: **T0** = synthetic or demo data only (design-partner walkthrough, no real client documents). **T1** = pilot gate, consented real documents for roughly 1-3 families. **T2** = before paid or general availability, or before more than a handful of tenants. "Later" = depends on features not in the MVP.
 
@@ -90,7 +94,7 @@ All "Acceptance criterion" cells are proposed and none has been executed.
 | SEC-REQ-007 | PDF passwords supplied by users are used transiently in memory, never stored, logged or sent to the model. | Canary password never found in DB, logs, traces or LLM request. | T1 | SEC-INV-010 |
 | SEC-REQ-008 | LLM call constraints: no tools, one document per call, instructions and data separated, schema-validated output, no rendering of model-produced links or images, no URL fetching, output length cap. | Schema fuzz test; injection corpus produces no out-of-schema effect; egress allowlist test. | T1 | SEC-INV-004/005/006 |
 | SEC-REQ-009 | Provenance and verification state on every extracted field; deterministic checks (date validity, currency, totals, account suffix matches known account) before a value is shown as "due". | Golden-set accuracy report, with failure modes listed; UI shows source link for 100% of rows. | T1 | SEC-INV-008 |
-| SEC-REQ-010 | Weekly summary built from validated records, not from raw document text. Email is sent only to verified, tenant-owned recipient addresses. Email body carries the minimum necessary (open decision on whether amounts appear; default proposal: no full account numbers, link to dashboard behind MFA). | Test that summary generation has no access to raw text; recipient change requires re-verification and is audited; content scan shows no full account numbers. | T1 | THR-018 |
+| SEC-REQ-010 | Weekly summary built from validated records, not from raw document text (MVP: in-app and downloadable only; no email, D-007). *Deferred (Later, bucket item), if email is ever added:* email is sent only to verified, tenant-owned recipient addresses. Email body carries the minimum necessary (open decision on whether amounts appear; default proposal: no full account numbers, link to dashboard behind MFA). | Test that summary generation has no access to raw text; recipient change requires re-verification and is audited; content scan shows no full account numbers. | T1 | THR-018 |
 | SEC-REQ-011 | Fraud signals: flag any change in beneficiary account, IFSC, UPI handle, payee name or contact details compared with previously seen values for the same counterparty; show source and "verify through a known channel" notice; no pay buttons, deep links or prefilled payment instructions. | Test: altered bank details in a synthetic notice are flagged; no payment affordance exists in UI or email. | T1 | THR-016 |
 | SEC-REQ-012 | Append-only audit trail for login, MFA events, failed authorisation, uploads, views/downloads of documents, exports, role/delegate changes, recipient changes, deletion, operator access, and configuration changes. | Events present for each scripted action; audit store permissions deny update/delete to app role. | T1 (tamper-evident: T2) | SEC-INV-009 |
 | SEC-REQ-013 | No secrets in repo. Pre-commit and CI secret scanning; secrets only in a managed secret store or protected environment configuration; distinct per environment; rotation procedure written. | Scanner is green on full history; a planted test secret is caught; rotation drill run once. | T1 | SEC-INV-010 |
@@ -99,19 +103,19 @@ All "Acceptance criterion" cells are proposed and none has been executed.
 | SEC-REQ-016 | Backups: encrypted, stored under a separate credential/account from production, versioned or immutable, with at least one successful restore test before the pilot. | Dated restore-test record; production credentials cannot delete backups. | T1 | THR-012 |
 | SEC-REQ-017 | Deletion and retention implemented per [privacy-and-retention.md](privacy-and-retention.md): originals, extracted text, structured records, any embeddings, caches, logs. Backup expiry window documented and communicated. | Canary deletion test across all stores passes; window stated in customer agreement. | T1 | SEC-INV-015 |
 | SEC-REQ-018 | AI provider due diligence recorded before real data: retention, training use, region, subprocessors, deletion, incident notification. Prefer configuration that disables training and minimises retention. | Register entry with source links and date; founder sign-off. | T1 (gate) | SEC-INV-013 |
-| SEC-REQ-019 | Operator access: no standing access to customer document contents; time-boxed access only with customer consent; separate admin identity; all access audited and visible to the customer. | Access attempt without consent denied; audit shows entry. | T1 | THR-009 |
+| SEC-REQ-019 | Operator access: no standing access to customer document contents (the trusted-person emergency shutdown package in DR-S05 grants shutdown and customer notices only, never data access; *amended 2026-10-13, phase-2 conflict 16*); time-boxed access only with customer consent; separate admin identity; all access audited and visible to the customer. | Access attempt without consent denied; audit shows entry. | T1 | THR-009 |
 | SEC-REQ-020 | Supply chain basics: lockfiles, minimal dependencies, automated vulnerability alerts, review before adding a dependency, pinned CI actions. | CI reports dependency audit; policy file present. | T1 | OWASP Top 10 2025 supply-chain category |
 | SEC-REQ-021 | If email forwarding ingestion is enabled: per-tenant unique ingest address, sender allowlist, SPF/DKIM/DMARC results stored, unknown senders quarantined and never auto-processed, attachments go through SEC-REQ-006. | Spoofed-sender test is quarantined. | T1 only if enabled; otherwise Later | THR-020 |
 | SEC-REQ-022 | Web hardening: parameterised queries only, output encoding, CSRF protection, strict CSP, secure headers, input validation, no verbose errors. | SAST/DAST baseline with zero unresolved high findings; injection test suite passes. | T1 | THR-008 |
-| SEC-REQ-023 | Delegated access (CA/adviser): explicit per-family grant by a family owner, scope and expiry, revocable, audited, with notification to the family owner. A CA's multi-tenant view never merges data across families in storage, search or LLM context. | Grant/revoke tests; cross-family canary test with one user in two tenants. | T1 | THR-001, THR-002 |
+| SEC-REQ-023 | Delegated access (CA/adviser): roles are Owner, Member and Viewer plus a time-boxed delegate (D-018); explicit per-family grant by a family owner, scope and expiry, revocable, audited, with notification to the family owner. A CA's multi-tenant view never merges data across families in storage, search or LLM context. | Grant/revoke tests; cross-family canary test with one user in two tenants. | T1 | THR-001, THR-002 |
 | SEC-REQ-024 | Revocation of user, delegate, session, signed URL and queued jobs works within the target time. | Timed revocation test <= 5 min. | T1 | SEC-INV-012 |
 | SEC-REQ-025 | Minimal incident runbook: contact list, kill switches (disable ingestion, disable LLM calls, revoke all sessions), evidence preservation, customer notification template. Legal reporting duties to be assessed by qualified counsel. | Tabletop exercise run once and dated. | T1 | THR-all |
 | SEC-REQ-026 | Per-tenant and global quotas on uploads, pages and LLM spend; spend alerts. | Quota exceed test returns controlled error; alert fires. | T1 | THR-019 |
 | SEC-REQ-027 | Security tests in CI: authorisation matrix, tenant canary, injection corpus, upload malware samples, secret scan. Run on every release candidate. | CI definition exists and a failing test blocks release. | T1 | all |
 | SEC-REQ-028 | Independent review of tenant isolation and authentication by someone other than the author, before T2. At T1, a structured self-review against ASVS-derived checklist, recorded. | Review record with findings and retest status. | T1 self, T2 independent | all |
-| SEC-REQ-029 | Environment separation; only synthetic fixtures in dev/test; no production data export to laptops. | Inspection of environments and fixtures. | T1 | SEC-INV-014 |
+| SEC-REQ-029 | Environment separation; only synthetic fixtures in dev/test, except `own_family` documents under D-014/D-020 (local-only); no production data export to laptops. *Amended 2026-10-13 (phase-2 conflict 2).* | Inspection of environments and fixtures. | T1 | SEC-INV-014 |
 | SEC-REQ-030 | Written pilot agreement and consent covering purpose, data types, AI processing, retention, deletion, and responsibilities (drafted with qualified legal advice). | Signed document per design partner. | T1 | ASM-008 |
-| SEC-REQ-031 | Operator endpoint hygiene: full-disk encryption, screen lock, OS updates, password manager, hardware security key for cloud console, separate browser profile, no customer documents stored locally. | Founder self-attestation checklist, dated. | T1 | THR-003, THR-009 |
+| SEC-REQ-031 | Operator endpoint hygiene: full-disk encryption, screen lock, OS updates, password manager, hardware security key for cloud console, separate browser profile, no third-party customer documents stored locally (founder's own/family documents for local-only runs are allowed by D-014/D-020). | Founder self-attestation checklist, dated. | T1 | THR-003, THR-009 |
 
 ## 7. Pilot security bar
 
@@ -133,8 +137,10 @@ A trial is allowed once SEC-REQ-013, SEC-REQ-029 hold and the data used is fabri
 | G-08 | Audit trail covers events listed in SEC-REQ-012; operator access consent mechanism exists (SEC-REQ-019). | Test report |
 | G-09 | AI provider terms read and recorded; founder accepts the residual (SEC-REQ-018). | Register entry |
 | G-10 | Pilot agreement signed; incident runbook and kill switches exist, tabletop done (SEC-REQ-025, 030). | Documents |
-| G-11 | Summary email policy decided and implemented (SEC-REQ-010). | Decision record |
+| G-11 | Summary email policy decided: closed as "no email in MVP" (D-007, D-022); email controls deferred. *Amended 2026-10-13 (phase-2 conflict 1).* | Decision record |
 | G-12 | Founder reviews open escalations in [threat-model.md](threat-model.md) section 12 and records an explicit accept or defer. | Signed decision |
+
+*Amended 2026-10-13 (phase-2 conflict 12): the T1-tier requirements SEC-REQ-003, 005, 015, 020, 022, 024, 026, 027, 028 and 029 are not in G-01..G-12. They are assigned to QG-S2 (the third-party pilot gate) in [quality-gates.md](../testing/quality-gates.md) as QG-S2-only extras; every T1 requirement must hold before third-party documents.*
 
 Scope limit for T1 (proposal): at most 3 families, named users only, no inbound email forwarding unless SEC-REQ-021 is done, no integrations, no search/Q&A over documents, no data shared among families.
 
@@ -157,7 +163,7 @@ Independent penetration test and tenant-isolation review, per-tenant keys evalua
 | SEC-DEC-002 | No embeddings, vector store or cross-document retrieval in MVP. | Removes a cross-tenant leakage and deletion-failure surface. May conflict with product desire for Q&A. | Hypothesis; escalated as conflict C-03 |
 | SEC-DEC-003 | Weekly summary assembled from validated structured records. | Limits injection reach into the outbound email. | Hypothesis |
 | SEC-DEC-004 | Upload-first ingestion; email forwarding deferred or tightly constrained. | Inbound mailbox is spoofable and widens attack surface. | Open decision (conflict with D-005 "forwarded") |
-| SEC-DEC-005 | Tenant = family; CA is a delegate with per-family grants. | Prevents one CA login from becoming a cross-customer blast radius. | Working assumption |
+| SEC-DEC-005 | Tenant = family workspace; no organisation entity in the MVP; a CA is one identity with per-family memberships/grants (D-018). | Prevents one CA login from becoming a cross-customer blast radius. | Working assumption |
 
 ## 9. Risks and mitigations
 
@@ -166,7 +172,7 @@ See [threat-model.md](threat-model.md) for the full register (RISK-001 onward). 
 ## 10. Open questions
 
 - OQ-01 Will the product require search or Q&A over documents in the first pilot (would reopen SEC-DEC-002)?
-- OQ-02 Should the weekly email contain amounts, or only a link to the dashboard?
+- OQ-02 (deferred; no email in MVP) Should a future weekly email contain amounts, or only a link to the dashboard?
 - OQ-03 Which ASVS level and chapters does the founder want as a self-assessment target?
 - OQ-04 How will "synthetic" data be proven to contain no real identifiers?
 - OQ-05 Does the founder want an external reviewer budget before T1, or only before T2?

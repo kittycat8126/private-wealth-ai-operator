@@ -102,7 +102,7 @@ The weekly page must say when documents are awaiting reading or manual entry, so
 | AI-D01 | Document-grounded extraction, no retrieval, no embeddings in MVP. | bucket.md OOS-020; SEC-DEC-002; see [retrieval-and-document-grounding.md](retrieval-and-document-grounding.md). | Approved scope via D-008 and bucket.md; design detail Proposed |
 | AI-D02 | Mask before every LLM call; fail closed. | Resolves threat-model OQ-08/ESC-002 toward redaction; extraction does not need Aadhaar, PAN or full account numbers. Accuracy effect measured, not assumed. | Proposed (founder to confirm ESC-002) |
 | AI-D03 | Model returns value, page and verbatim quote; code verifies the quote exists on that page. | Cheap, deterministic grounding check; also feeds the review UI highlight. | Proposed |
-| AI-D04 | Summary and sheet are deterministic, LLM-free. | Limits injection reach; fewer provider calls. Differs from ASM-003 which allows "possibly summary prose". | Proposed |
+| AI-D04 | Summary and sheet are deterministic, LLM-free. | Limits injection reach; fewer provider calls. ASM-003 in security-principles was amended 2026-10-13 (phase-2 conflict 11) to match: no LLM summary prose. | Proposed |
 | AI-D05 | Bank-detail change detection is deterministic code, not the model. | THR-016 is high-impact; a model can be told to ignore changes. | Proposed |
 | AI-D06 | No free-text output fields. | Reduces injection channel and unreviewed prose. | Proposed |
 | AI-D07 | Prompts are not a security control. | Prompt injection cannot be fully prevented by instructions. | Proposed principle |

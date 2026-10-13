@@ -1,0 +1,18 @@
+# Local development database only. Port 5433 avoids clashing with any Postgres already running on 5432.
+# Credentials come from .env (gitignored). Never use these values anywhere reachable from the internet.
+services:
+  db:
+    image: postgres:17
+    container_name: wealthops-db
+    environment:
+      POSTGRES_DB: wealthops
+      POSTGRES_USER: wealthops_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD}
+      APP_ROLE_PASSWORD: ${DB_APP_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - wealthops-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+volumes:
+  wealthops-pgdata:

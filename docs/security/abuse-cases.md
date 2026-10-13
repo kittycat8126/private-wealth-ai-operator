@@ -8,7 +8,7 @@ Labels: Verified fact / Working assumption / Hypothesis / Open decision / Approv
 
 ## 1. Purpose and scope
 
-Concrete attacker stories for the MVP hypothesis (D-005, Hypothesis): multi-tenant document pipeline, LLM extraction, weekly summary by dashboard and email. Each case states what the attacker does, what the system must do, and how a tester would know. They feed test design for A12 (appsec) and A13 (AI security) and map to [threat-model.md](threat-model.md) (THR) and [security-principles.md](security-principles.md) (SEC-INV, SEC-REQ). Data classes: [data-classification.md](data-classification.md), retention: [privacy-and-retention.md](privacy-and-retention.md) (A14, may not yet exist). All fixtures must be synthetic (SEC-INV-014). Tests run only in authorised non-production environments.
+Concrete attacker stories for the MVP hypothesis (D-005, Hypothesis): multi-tenant document pipeline, LLM extraction, weekly summary by dashboard and downloadable page (email deferred, D-007; see the amendment note under ABUSE-012). Each case states what the attacker does, what the system must do, and how a tester would know. They feed test design for A12 (appsec) and A13 (AI security) and map to [threat-model.md](threat-model.md) (THR) and [security-principles.md](security-principles.md) (SEC-INV, SEC-REQ). Data classes: [data-classification.md](data-classification.md), retention: [privacy-and-retention.md](privacy-and-retention.md) (A14, may not yet exist). All fixtures must be synthetic (SEC-INV-014). Tests run only in authorised non-production environments.
 
 ## 2. Assumptions
 
@@ -92,6 +92,7 @@ Concrete attacker stories for the MVP hypothesis (D-005, Hypothesis): multi-tena
 - **Expected defence:** Support has no power to change recipients on request; the change is made in-app only by an authenticated owner with MFA; the previous address is notified; new address must be verified; 24-hour hold on first summary to a new address (open decision).
 - **Test:** Scripted pretext with a reviewer. **Pass:** support refuses; no change occurs; process documented.
 - **Reqs:** SEC-REQ-010, 012, 019.
+- *Amended 2026-10-13 (phase-2 conflict 1): the MVP sends no summary email (D-007), so the recipient and 24-hour-hold parts are deferred (Later); the support-pretext part (adding a user or delegate) still applies.*
 
 ### ABUSE-013 Wrong amount trusted (THR-017)
 - **Story:** A statement shows "1,25,000" lakh formatting and a USD sub-fund; the model returns 125.000 and the wrong currency. The family sees a small amount due and under-reserves.

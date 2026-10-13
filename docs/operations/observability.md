@@ -55,7 +55,7 @@ Specify telemetry that lets one founder know the service is healthy, the pipelin
 | OPS-084 | Weekly summary run: scheduled, started, completed, number of tenants processed, failures | Metric | SLO-003 | Page if it did not complete by deadline |
 | OPS-085 | LLM calls: count, error rate, latency, tokens, estimated spend per day per environment | Metric | SLO-004, cost guardrail | Page at hard cap, digest otherwise |
 | OPS-086 | Authorisation denials, failed logins, MFA failures, session revocations, signed-link failures (counts, no identity beyond opaque identifier) | Counter | SEC-REQ-005, 012 | Page on burst |
-| OPS-087 | Cross-tenant canary: scheduled test with two synthetic tenants on ENV-STAGING and, if policy allows, a sentinel tenant in ENV-PROD; any cross-read is a failure | Test | SEC-INV-003 | Page immediately |
+| OPS-087 | Cross-tenant canary: scheduled test with two synthetic tenants on ENV-STAGING only; no sentinel tenant in ENV-PROD (SEC-INV-014). *Amended 2026-10-13 (phase-2 conflict 14).* Any cross-read is a failure | Test | SEC-INV-003 | Page immediately |
 | OPS-088 | Database: connections, storage growth, replication or backup status, long queries | Metric | SLO-006 | Digest; page on backup failure |
 | OPS-089 | Object storage: object count, total bytes, deletion events, policy changes | Metric | THR-012 | Page on policy change or mass delete |
 | OPS-090 | Backup job success and age of newest restorable point | Metric | SLO-006, backup-and-restore.md | Page if older than threshold |
@@ -99,7 +99,7 @@ Principles: alert only on conditions that need a human action; every page has a 
 
 | Source | Reported duration | Status |
 |--------|------------------|--------|
-| A14 RET-008 (operational logs) | 90 days | Working assumption, labelled open |
+| A14 RET-008 (operational logs) | Configuration value, default 365 days for security and audit logs pending counsel (amended 2026-10-13, phase-2 conflict 8) | Working assumption, labelled open |
 | CERT-In Directions of 28 April 2022 (reported via A21/LAW-014) | 180 days rolling, ICT logs, possibly in India; incident reporting within 6 hours | Reported, unverified against the official text |
 | DPDP Rules 2025 (reported, A21/D-013) | One year for certain logs | Reported, unverified; processor duties not confirmed |
 
@@ -134,7 +134,7 @@ A18's working proposal until counsel answers (LEGAL-Q-006, LEGAL-Q-008): because
 - OQ-OBS-1 Which monitoring and error tools, and are they hosted in India (A05, counsel)?
 - OQ-OBS-2 How does a solo founder meet a reported six-hour reporting clock when asleep or in an exam? Counsel to confirm whether the clock and applicability exist at all.
 - OQ-OBS-3 Is IP address logging needed for the audit trail, and is it personal data here (A15, counsel)?
-- OQ-OBS-4 Is a sentinel tenant in ENV-PROD acceptable, given SEC-INV-014 forbids production data in tests? (A sentinel contains only synthetic data.)
+- OQ-OBS-4 (closed 2026-10-13, phase-2 conflict 14) A sentinel tenant in ENV-PROD is forbidden to stay consistent with SEC-INV-014; the canary runs in staging. Reopen only with an explicit SEC-INV-014 amendment.
 
 ## 12. Verification method
 

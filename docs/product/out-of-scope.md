@@ -43,7 +43,7 @@ Labels: [VF] Verified fact, [WA] Working assumption, [HYP] Hypothesis requiring 
 | OOS-020 | General chatbot / free-form question answering over documents | Evidence that summaries do not meet the need; requires AI security docs ([ai-security] to be written by others) |
 | OOS-021 | Property, vendor, staff, household management, tax-checklist workflows (MasterAgent s2 candidates) | Interview evidence for a specific workflow |
 | OOS-022 | Multi-family advisor dashboard, cross-family reporting, client portals | Advisor channel proven; needs tenant-isolation design |
-| OOS-023 | Role hierarchies, approvals, delegated access for many family members | Larger-office needs validated; MVP uses one authorised user per workspace [WA] |
+| OOS-023 | Role hierarchies, approvals, delegated access for many family members | Larger-office needs validated; MVP roles are Owner, Member, Viewer plus a time-boxed delegate for a CA (D-018, SEC-REQ-023); anything richer stays out. *Amended 2026-10-13 (phase-2 conflict 4).* |
 | OOS-024 | Portfolio analytics: performance, XIRR, valuation, benchmarking, tax-lot accounting | Not the wedge; competes with existing platforms (see [competitive-analysis.md](competitive-analysis.md)) |
 | OOS-025 | Mobile apps, offline mode, white-labelling, localisation beyond English | After desktop/web pilot value |
 | OOS-026 | Self-hosting, private cloud, on-premise deployment | Reopen if MVP-X3 trust refusal occurs; decision is **[OPEN]** |

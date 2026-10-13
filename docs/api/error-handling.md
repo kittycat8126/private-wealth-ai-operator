@@ -7,6 +7,8 @@
 
 Labels: [VF] Verified fact, [WA] Working assumption, [HYP] Hypothesis, [OPEN] Open decision, [APP] Approved decision (D-002, D-007, D-008, D-009, D-011, D-012, D-014, D-015 only). PROPOSED: nothing implemented, tested or reviewed.
 
+*Amended 2026-10-13 (phase-2 conflict 7): the routes in this document are **internal server routes** used by the server-rendered web application (ADR-011). There is no public API, no third-party API client and no API key; "endpoint" and "API" below mean internal routes, and the `/v1` path prefix is a naming convention, not a public contract.*
+
 ## 1. Purpose and scope
 
 The error model for the MVP API: one response shape, a stable catalogue of error codes (ERR-xxx), rules that stop errors from leaking tenant existence or content, and how asynchronous failures (scan, extraction, provider outage) surface. Endpoint behaviour: [api-contracts.md](api-contracts.md). Standards: [api-design-standards.md](api-design-standards.md). Server-side logging of errors must also respect [database-design.md](../data/database-design.md) DB-035 and SEC-REQ-014.

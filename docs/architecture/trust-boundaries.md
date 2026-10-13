@@ -69,7 +69,9 @@ flowchart LR
   OPS --> HOSTP
 ```
 
-## 4. Differences from A11's diagram (for A11 to accept or reject)
+## 4. Differences from A11's diagram (accepted)
+
+*Amended 2026-10-13 (phase-2 conflict 13): all four rows below are accepted and the threat-model diagram now matches (see [threat-model.md](../security/threat-model.md) s.6). Recorded by the amendment editor on behalf of A11; no independent review.*
 
 | # | A11 diagram | This architecture | Reason |
 |---|-------------|-------------------|--------|
@@ -111,7 +113,7 @@ flowchart LR
 |----|-------------|----------------------|
 | ARCH-TB-R01 | Rules 1 to 3 in section 6 are demonstrated by tests from inside each runtime. | Dated egress test report (gate G-03/G-04 evidence). |
 | ARCH-TB-R02 | Every crossing in section 5 has a named control in code or configuration. | Walkthrough at M5 with evidence links. |
-| ARCH-TB-R03 | A11 reviews section 4 differences. | A11 accepts or rejects each row; recorded. |
+| ARCH-TB-R03 | A11 reviews section 4 differences. | Accepted 2026-10-13 (phase-2 conflict 13); independent review still pending. |
 
 ## 8. Risks and mitigations
 
@@ -127,7 +129,7 @@ flowchart LR
 
 ## 10. Open questions
 
-OQ-TB-01 Does A11 accept the TB2a/TB2b/TB3b refinement? OQ-TB-02 Is address-level egress filtering plus a proxy sufficient evidence for SEC-INV-006, or does A11 require FQDN-level proof?
+OQ-TB-01 (closed 2026-10-13, accepted; phase-2 conflict 13) Does A11 accept the TB2a/TB2b/TB3b refinement? OQ-TB-02 Is address-level egress filtering plus a proxy sufficient evidence for SEC-INV-006, or does A11 require FQDN-level proof?
 
 ## 11. Verification method
 

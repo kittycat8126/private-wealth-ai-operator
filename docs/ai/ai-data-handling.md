@@ -49,9 +49,9 @@ What data enters, leaves and persists in the AI path: masking, minimisation, pro
 
 | ID | Decision | Label |
 |----|----------|-------|
-| AI-D71 | Send the whole masked document text rather than selected excerpts. privacy-and-retention data-flow text says "masked excerpts only"; excerpt selection would itself need a pre-reader. Treat this as a documented deviation for A14 to confirm. | Open decision (conflict, see report) |
+| AI-D71 | Send the whole masked document text rather than selected excerpts. privacy-and-retention data-flow text says "masked excerpts only"; excerpt selection would itself need a pre-reader. Treat this as a documented deviation for A14 to confirm. *Amended 2026-10-13 (phase-2 conflict 10): privacy-and-retention data flow now states whole masked document text; the design still needs counsel and provider diligence (LEGAL-Q-004).* | Resolved in docs; counsel/provider diligence open |
 | AI-D72 | The model never sees mask tokens' real values, and the display of masked references is resolved by code. | Proposed |
-| AI-D73 | Operational log retention for AI events follows A14's RET values; note open D-013 (90 days vs reported one year / 180 days). | Open decision |
+| AI-D73 | Operational log retention for AI events follows A14's RET values (a configuration value, default 365 days for security and audit logs pending counsel; amended 2026-10-13, phase-2 conflict 8); D-013 stays open. | Open decision |
 
 ## 6. Risks and mitigations
 

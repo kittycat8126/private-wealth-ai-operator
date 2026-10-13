@@ -105,7 +105,7 @@ Coverage statement: 12 of 12 gates have at least one test or inspection id (veri
 
 | Criterion | Role of this plan | Not a test gate because |
 |-----------|-------------------|-------------------------|
-| MVP-S2 accuracy >= 95% on amounts and dates, 100% of errors flagged or caught | QG-007 gives an offline pre-pilot signal with intervals (ai-evaluation-tests); pilot data decides | A small synthetic set cannot prove 95% (interval roughly 89% to 98% at 100 values); human "caught" depends on pilot behaviour (TS-C07) |
+| MVP-S2 accuracy >= 95% on amounts and dates (S2a flag recall offline; S2b human catch rate in pilot; split 2026-10-13, phase-2 conflict 15) | QG-007 gives an offline pre-pilot signal with intervals (ai-evaluation-tests); pilot data decides | A small synthetic set cannot prove 95% (interval roughly 89% to 98% at 100 values); human "caught" depends on pilot behaviour (TS-C07) |
 | MVP-S3 zero missed items | TEST-010 property test removes logic-caused omissions; pilot cross-check finds the rest | Misses caused by the extractor failing to see a notice are an accuracy matter |
 | MVP-S1 weekly cycles, S4 time saved, S5 willingness to pay, S6 trust, S7 effort | Not testable by software tests. TEST-405 and E2E 405 support the weekly "changed" cycle | Behavioural measures from pilots |
 | MVP-X4 accuracy cannot reach S2 | QG-007 failure triggers the action in mvp-scope section 9 | Product decision |
@@ -141,7 +141,7 @@ Records contain ids and counts, never document values (TDM-RULE-07).
 |----|----------|-------|-----------|
 | QG-D01 | Add S1 between A11 T0 and T1 | WA | Implements APP D-014 without weakening the gates for third-party data |
 | QG-D02 | Gate on named tests, not coverage | WA | MasterAgent 5.H |
-| QG-D03 | QG-S2 includes T1 requirements that A11 left outside G-01..G-12 | WA | A11 tiers them T1 |
+| QG-D03 | QG-S2 includes T1 requirements that A11 left outside G-01..G-12 | WA | A11 tiers them T1; security-principles s.7.2 now names QG-S2 as their home (amended 2026-10-13, phase-2 conflict 12) |
 | QG-D04 | No waivers for isolation, upload, AI boundary, hygiene or deletion once real data is involved | WA | These are where a defect is a breach |
 | QG-D05 | Accuracy gate uses counts and intervals | WA | Honest at small n |
 
@@ -164,7 +164,7 @@ Records contain ids and counts, never document values (TDM-RULE-07).
 - OQ-QG-02 May owner-sanitised third-party samples be used at S0 (A11 T0 allows; D-010 is still open for third-party data)? If yes, they need the TEST-702 preflight and an explicit rule.
 - OQ-QG-03 Acceptance of the performance targets (PERF-A03, section 4 of performance doc).
 - OQ-QG-04 Who is the A20 equivalent for S2 evidence review once agents are not available?
-- OQ-QG-05 A11 to confirm the gate list covers SEC-REQ-003, 005, 015, 020, 022, 024, 026, 027, 028, 029 or accept QG-S2 as the home for them.
+- OQ-QG-05 (closed 2026-10-13, phase-2 conflict 12: security-principles s.7.2 now assigns these to QG-S2 explicitly; independent confirmation still pending) A11 to confirm the gate list covers SEC-REQ-003, 005, 015, 020, 022, 024, 026, 027, 028, 029 or accept QG-S2 as the home for them.
 
 ## 14. Verification method
 
