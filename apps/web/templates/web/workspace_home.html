@@ -1,0 +1,24 @@
+{% extends "web/base.html" %}
+{% block title %}Workspace{% endblock %}
+{% block content %}
+<h1>Workspace</h1>
+<p class="muted">Your role: {{ scope.role|capfirst }}. Data class: {{ scope.data_class }}.</p>
+{% if can_upload %}
+<h2>Upload a PDF</h2>
+<form method="post" action="{% url 'upload' workspace_id=workspace_id %}" enctype="multipart/form-data">{% csrf_token %}
+  <p><label for="file">PDF file (up to 20 MB, 50 pages, no password)</label><br><input id="file" name="file" type="file" required></p>
+  <button type="submit">Upload and read</button>
+</form>
+{% endif %}
+{% if can_see_docs %}
+<h2>Documents</h2>
+{% if documents %}
+<table><thead><tr><th scope="col">Name</th><th scope="col">Pages</th><th scope="col">Status</th><th scope="col">Uploaded</th></tr></thead><tbody>
+{% for d in documents %}<tr><td><a href="{% url 'document_detail' workspace_id=workspace_id document_id=d.id %}">{{ d.original_name }}</a></td><td>{{ d.page_count }}</td><td>{{ d.get_status_display }}</td><td>{{ d.created_at|date:"j M Y H:i" }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p>No documents yet.</p>{% endif %}
+{% else %}
+<p>As a Viewer you can see confirmed results only. None are available in this version.</p>
+{% endif %}
+{% if can_audit %}<p><a href="{% url 'audit_trail' workspace_id=workspace_id %}">View audit trail</a></p>{% endif %}
+{% endblock %}

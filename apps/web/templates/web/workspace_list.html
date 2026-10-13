@@ -1,0 +1,10 @@
+{% extends "web/base.html" %}
+{% block title %}Workspaces{% endblock %}
+{% block content %}
+<h1>Your workspaces</h1>
+{% if items %}
+<ul class="plain">{% for ws, role in items %}
+  <li><a href="{% url 'workspace_home' workspace_id=ws.id %}">{{ ws.name }}</a> <span class="muted">{{ role|capfirst }}, {{ ws.data_class }} data</span></li>
+{% endfor %}</ul>
+{% else %}<p>You are not a member of any workspace yet.</p>{% endif %}
+{% endblock %}

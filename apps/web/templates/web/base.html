@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Document review{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'web/style.css' %}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <strong>Document review</strong>
+  <nav aria-label="Main">
+    {% if user.is_authenticated %}
+    <a href="{% url 'workspace_list' %}">Workspaces</a>
+    <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Sign out</button></form>
+    {% endif %}
+  </nav>
+</header>
+<main id="main">
+{% if messages %}<ul class="messages" role="status">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

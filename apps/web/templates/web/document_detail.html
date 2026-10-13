@@ -1,0 +1,31 @@
+{% extends "web/base.html" %}
+{% block title %}{{ doc.original_name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'workspace_home' workspace_id=workspace_id %}">Back to workspace</a></p>
+<h1>{{ doc.original_name }}</h1>
+<p class="muted">{{ doc.page_count }} page{{ doc.page_count|pluralize }}. Status: {{ doc.get_status_display }}{% if doc.status_reason %} ({{ doc.status_reason }}){% endif %}.</p>
+<p class="notice">Nothing here is confirmed until you confirm it. Check each value against the quoted source text.</p>
+{% if rows %}
+<form method="post" action="{% url 'confirm_selected' workspace_id=workspace_id document_id=doc.id %}" id="bulk">{% csrf_token %}</form>
+<table class="fields"><thead><tr><th scope="col">Select</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Source</th><th scope="col">State</th><th scope="col">Review</th></tr></thead><tbody>
+{% for r in rows %}{% with f=r.f %}
+<tr id="f-{{ f.id }}">
+  <td>{% if not r.high_risk and f.review_state == "unverified" %}<input type="checkbox" form="bulk" name="field" value="{{ f.id }}" aria-label="Select {{ f.field_key }}">{% endif %}</td>
+  <th scope="row">{{ f.field_key }}</th>
+  <td>{% if f.review_state == "not_read" %}<span class="muted">Not read</span>{% else %}{{ f.value }} {{ f.currency }}{% endif %}</td>
+  <td>{% if f.page %}Page {{ f.page }}{% endif %}{% if f.quote %}<blockquote>{{ f.quote }}</blockquote>{% endif %}</td>
+  <td><span class="state {{ f.review_state }}">{{ f.get_review_state_display }}</span>{% for c in f.flag_codes %}<br><span class="flag">{{ c }}</span>{% endfor %}</td>
+  <td>
+    <form method="post" action="{% url 'confirm_one' workspace_id=workspace_id document_id=doc.id field_id=f.id %}" class="inline">{% csrf_token %}<input type="hidden" name="version" value="{{ f.version }}">
+      <button type="submit" {% if f.review_state == "not_read" %}disabled{% endif %}>Confirm{% if r.high_risk %} this value{% endif %}</button></form>
+    <form method="post" action="{% url 'edit_one' workspace_id=workspace_id document_id=doc.id field_id=f.id %}">{% csrf_token %}<input type="hidden" name="version" value="{{ f.version }}">
+      <label class="sr" for="v-{{ f.id }}">Corrected value for {{ f.field_key }}</label><input id="v-{{ f.id }}" name="value" maxlength="500" required>
+      <label class="sr" for="c-{{ f.id }}">Currency</label><input id="c-{{ f.id }}" name="currency" maxlength="3" size="4" placeholder="INR">
+      <button type="submit">Save correction</button></form>
+  </td>
+</tr>{% endwith %}{% endfor %}
+</tbody></table>
+<button type="submit" form="bulk">Confirm selected</button>
+<p class="muted">Amounts, due dates and bank details cannot be confirmed together. Confirm each one on its own row.</p>
+{% else %}<p>No fields were extracted for this document.</p>{% endif %}
+{% endblock %}
