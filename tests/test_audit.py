@@ -76,3 +76,13 @@ def test_rejected_upload_is_audited(world):
     c.post(f"/w/{world.ws_a.id}/upload/", {"file": pdf_upload(b"not a pdf at all")})
     ev = _events(world, "document.upload").get()
     assert ev.outcome == "denied" and ev.reason_code == "not_pdf"
+
+
+def test_cross_tenant_probe_is_audited_even_though_request_rolls_back(world, owner_sql):
+    from apps.audit.models import AuditEvent
+
+    r = world.login(world.owner_b).get(f"/w/{world.ws_a.id}/")
+    assert r.status_code == 404
+    with owner_sql():
+        ev = AuditEvent.objects.get(action="auth.deny_not_found", actor_id=world.owner_b.pk)
+    assert ev.workspace_id is None and ev.reason_code == str(world.ws_a.id) and ev.outcome == "denied"
