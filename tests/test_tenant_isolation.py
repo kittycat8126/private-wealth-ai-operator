@@ -13,7 +13,9 @@ from .conftest import pdf_upload
 
 
 def body(r):
-    return re.sub(rb'csrfmiddlewaretoken" value="[^"]+"', b'', r.content)
+    # Strip per-request noise: the CSRF token and the viewer's own username in the header (not a leak).
+    c = re.sub(rb'csrfmiddlewaretoken" value="[^"]+"', b'', r.content)
+    return re.sub(rb'Signed in as <strong>[^<]*</strong>', b'', c)
 
 pytestmark = pytest.mark.usefixtures("patched_pipeline")
 

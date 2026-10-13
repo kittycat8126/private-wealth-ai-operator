@@ -12,6 +12,7 @@
   <strong>Document review</strong>
   <nav aria-label="Main">
     {% if user.is_authenticated %}
+    <span class="muted">Signed in as <strong>{{ user.get_username }}</strong></span>
     <a href="{% url 'workspace_list' %}">Workspaces</a>
     <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Sign out</button></form>
     {% endif %}
