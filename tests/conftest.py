@@ -121,3 +121,10 @@ def owner_sql(db):
                 cur.execute(f"SET ROLE {settings.DB_APP_USER}")
 
     return cm
+
+
+@pytest.fixture(autouse=True)
+def _clear_throttle_cache():
+    from django.core.cache import cache
+
+    cache.clear()

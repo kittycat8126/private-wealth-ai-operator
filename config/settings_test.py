@@ -11,3 +11,6 @@ DEBUG = False
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # speed only, tests only
 DOCUMENT_STORE = Path(tempfile.mkdtemp(prefix="wealthops-test-docs-"))
 ALLOWED_HOSTS = ["testserver", "localhost"]
+
+# Own test database name so parallel runs by different engineers do not collide.
+DATABASES["default"]["TEST"] = {"NAME": "test_wealthops_app_tests"}

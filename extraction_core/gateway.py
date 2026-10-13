@@ -45,7 +45,7 @@ def set_kill_switch(on: bool) -> None:
 
 
 def kill_switch_on() -> bool:
-    return _kill or os.environ.get("EXTRACTION_LLM_DISABLED") == "1"
+    return _kill or os.environ.get("EXTRACTION_LLM_DISABLED", "").strip().lower() in ("1", "true", "yes", "on")
 
 
 def check_allowed(data_class: str, provider: object) -> None:

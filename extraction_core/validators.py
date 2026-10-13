@@ -19,11 +19,20 @@ class SchemaError(Exception):
 
 
 # ---------- number and date parsing ----------
-_CUR = r"(?P<cur>₹|Rs\.?|INR|USD|EUR|GBP|SGD|AED)"
+_CUR = r"(?<![A-Za-z])(?P<cur>₹|Rs\.?|INR|USD|EUR|GBP|SGD|AED)(?![A-Za-z])"
 _NUM = r"(?P<num>\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d]|,\d)"
 _UNIT = r"(?:\s*(?P<unit>crores?|cr|lakhs?|lacs?|million|mn)\b)?"
 _AMT_LEAD = re.compile(_CUR + r"\s*" + _NUM + _UNIT, re.I)
-_AMT_TRAIL = re.compile(r"(?<![\d,.])" + _NUM + _UNIT + r"\s*" + _CUR + r"\b", re.I)
+_AMT_TRAIL = re.compile(r"(?<![\d,.])" + _NUM + _UNIT + r"\s*" + _CUR, re.I)
+_MORE_UNIT = re.compile(r"\s*(?:crores?|cr|lakhs?|lacs?|million|mn)\b", re.I)
+
+
+def _doubtful(t: str, m: re.Match) -> bool:
+    """Bracketed (negative), minus-signed, debit-marked or compound-unit amounts are not read as plain positives."""
+    before, after = t[:m.start()].rstrip(), t[m.end():]
+    if before.endswith("(") or t[max(m.start() - 1, 0):m.start()] == "-" or re.match(r"\s*Dr\b", after, re.I):
+        return True
+    return bool(m["unit"] and _MORE_UNIT.match(after))
 _MULT = {"crore": 10**7, "crores": 10**7, "cr": 10**7, "lakh": 10**5, "lakhs": 10**5, "lac": 10**5,
          "lacs": 10**5, "million": 10**6, "mn": 10**6}
 
@@ -37,7 +46,10 @@ def parse_amounts(text: str) -> set[tuple[int, str]]:
     """All (minor units, currency) readings in text. Handles Rs/INR/₹, lakh/crore, Indian and Western commas."""
     out: set[tuple[int, str]] = set()
     for rx in (_AMT_LEAD, _AMT_TRAIL):
-        for m in rx.finditer(normalise(text)):
+        t = normalise(text)
+        for m in rx.finditer(t):
+            if _doubtful(t, m):
+                continue
             try:
                 minor = Decimal(m["num"].replace(",", "")) * _MULT.get((m["unit"] or "").lower(), 1) * 100
             except InvalidOperation:
@@ -145,7 +157,11 @@ def check_field(spec: FieldSpec, entry: dict | None, masked_pages: list[str]) ->
 
 def _value_from_quote(spec: FieldSpec, value: str, cur: str | None, quote: str) -> list[str]:
     if spec.kind == "text":
-        return [] if _alnum(value) in _alnum(quote) else ["value_not_in_quote"]
+        if _alnum(value) not in _alnum(quote):
+            return ["value_not_in_quote"]
+        tail = quote.split(":", 1)[-1]
+        # a truncated payee ("Alpha" from "Alpha Fund Trust") must not pass as a match
+        return ["value_partial_of_quote"] if spec.key == "payee_name" and _alnum(value) != _alnum(tail) else []
     if spec.kind == "date":
         try:
             want = date.fromisoformat(value)

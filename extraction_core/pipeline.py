@@ -22,12 +22,13 @@ def run_extraction(pages: list[str], data_class: str, prior_confirmed: dict[str,
     def fail(*flags: str) -> ExtractionResult:
         return ExtractionResult(tuple(_not_read(f.key) for f in FIELDS), meta, tuple(dict.fromkeys(flags)))
 
+    if len(pages) > gateway.MAX_PAGES or sum(map(len, pages)) > gateway.MAX_CHARS:
+        return fail("document_too_large")  # before any regex runs on the text (F-03)
     doc_flags = list(scan_document(pages))
     if not any(p.strip() for p in pages):
         return fail(*doc_flags, "no_text_layer")
     try:
-        masker = Masker()
-        masked = [masker.mask(p).text for p in pages]
+        masked = Masker().mask_pages(pages)
     except MaskingError:
         return fail(*doc_flags, "masking_failed")  # no provider call; manual review (DATA-047)
     try:

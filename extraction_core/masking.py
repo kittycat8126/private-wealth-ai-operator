@@ -1,8 +1,12 @@
 """Mask Aadhaar, PAN, account/folio and long digit runs before any provider call (D-019).
 
-Fail-closed: a residual scan runs on the output; any hit raises MaskingError.
-There is deliberately no unmask(): token values are not retained after masking.
-ponytail: regex rules only, no checksum (Verhoeff) or OCR-noise handling; doubt means block, not pass.
+Method: normalise first (NFKC, invisible characters removed, dash variants and Cyrillic/Greek lookalike letters
+folded), join all pages (so digit groups split across a page break are still one number), then mask:
+  1. labelled account/folio values,  2. PAN (also with separators),
+  3. any chain of digit groups joined by short non-alphanumeric separators, by TOTAL digit count.
+Dates and comma-grouped amounts are left alone. A residual scan, written separately and deliberately stricter,
+runs on the result; any hit raises MaskingError (fail-closed). There is no unmask(): token values are not kept.
+ponytail: regex only, no checksum and no spelled-out digits; OCR letter-for-digit swaps are handled for PAN only.
 """
 import re
 import unicodedata
@@ -10,42 +14,50 @@ from dataclasses import dataclass, field
 
 from .types import MaskingError
 
-MASKING_VERSION = "mask-1"
+MASKING_VERSION = "mask-2"
+PAGE_BREAK = "\x0c"
 
-_INVISIBLE = dict.fromkeys(map(ord, "​‌‍⁠﻿­‎‏‪‫‬‭‮"))
-
-ACCOUNT_LABEL = (
-    r"(?:beneficiary\s+)?(?:a/c|acc(?:ou)?nt|acct|folio)"
-    r"(?:\s*(?:no|number|num)\b\.?)?\s*[:#\-]?[ \t]*"
-)
-# optional short letter prefix, then digits with single spaces, slashes or hyphens
-ACCOUNT_VALUE = r"(?P<v>[A-Za-z]{0,4}[/-]?\d[\d /-]{3,28}\d)"
-LABELLED_ACCOUNT = re.compile(ACCOUNT_LABEL + ACCOUNT_VALUE, re.I)
+_FOLD: dict[int, str | None] = dict.fromkeys(map(ord, "​‌‍⁠﻿­‎‏‪‫‬‭‮"))
+_FOLD.update(dict.fromkeys(map(ord, "‐‑‒–—―−﹘﹣－"), "-"))
+_FOLD[ord(PAGE_BREAK)] = "\n"
+_FOLD.update({ord(a): b for a, b in zip(
+    "АВСЕНКМОРТХЅІЈасеорхуіјѕΑΒΕΖΗΙΚΜΝΟΡΤΥΧοικ", "ABCEHKMOPTXSIJaceopxyijsABEZHIKMNOPTYXoik")})
 
 
 def normalise(text: str) -> str:
-    """NFKC, ASCII digits, invisible characters removed, our prompt delimiters neutralised."""
-    t = unicodedata.normalize("NFKC", text).translate(_INVISIBLE)
+    """NFKC, ASCII digits, invisible characters removed, dashes and lookalike letters folded, delimiters neutralised."""
+    t = unicodedata.normalize("NFKC", text).translate(_FOLD)
     t = "".join(str(unicodedata.digit(c)) if c.isdecimal() and not c.isascii() else c for c in t)
     return t.replace("<<<", "‹‹‹").replace(">>>", "›››")
 
 
-# (token kind, regex, minimum digit count, label-only-group)
-_MASK_RULES: list[tuple[str, re.Pattern[str], int]] = [
-    ("AADHAAR", re.compile(r"(?<!\d)(?<!\d[ -])\d{4}[ -]?\d{4}[ -]?\d{4}(?!\d)(?![ -]\d)"), 12),
-    ("ACCT", LABELLED_ACCOUNT, 5),
-    ("PAN", re.compile(r"(?<![A-Za-z0-9])[A-Z]{5}\d{4}[A-Z](?![A-Za-z0-9])", re.I), 4),
-    ("NUM", re.compile(r"(?<!\d)(?:\d{3,6}[ -]){2,}\d{3,6}(?!\d)"), 12),
-    ("NUM", re.compile(r"(?<!\d)\d{9,}(?!\d)"), 9),
-]
+# Every quantifier below is bounded or linear, so there is no catastrophic backtracking (F-03).
+ACCOUNT_LABEL = (
+    r"(?:beneficiary[ \t]{1,3})?(?:a/c|acc(?:ou)?nt|acct|folio)"
+    r"(?:[ \t]{0,3}(?:no|number|num)\b\.?)?[ \t:#\-]{0,6}"
+)
+# optional short letter prefix, then digits joined by at most two blanks, dots, slashes or hyphens (same line)
+ACCOUNT_VALUE = r"(?P<v>[A-Za-z]{0,4}[/-]?\d(?:[ \t./-]{0,2}\d){3,})"
+LABELLED_ACCOUNT = re.compile(ACCOUNT_LABEL + ACCOUNT_VALUE, re.I)
 
-# Written separately from the mask rules on purpose: a bug or ordering mistake in one is caught by the other.
+_PAN_CONTIGUOUS = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9OIl]{4}[A-Za-z](?![A-Za-z0-9])", re.I)
+_PAN_SEPARATED = re.compile(r"(?<![A-Za-z0-9])[A-Z]{5}[^A-Za-z0-9]{0,2}[0-9OIL]{4}[^A-Za-z0-9]{0,2}[A-Z](?![A-Za-z0-9])")
+
+_DATE = (r"(?<![\d/.\-])(?:\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])"
+         r"|(?:0?[1-9]|[12]\d|3[01])[/.\-](?:0?[1-9]|1[0-2])[/.\-]\d{4})(?!\d)")
+_AMOUNT = r"(?<![\d,.])(?:\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)(?:\.\d+)?(?!\d|,\d)"
+_CHAIN = r"(?<!_)\d+(?:[^A-Za-z0-9]{1,4}\d+)*"
+_NUMBERS = re.compile(f"(?P<keep>{_DATE}|{_AMOUNT})|(?P<chain>{_CHAIN})")
+
+# Residual scan: independent expressions, looser separators, no exemptions except tokens, dates and grouped amounts.
+_TOKEN = re.compile(r"\[[A-Z]+_\d+\]")
+_R_EXEMPT = [re.compile(r"\b\d{1,4}[/.\-]\d{1,2}[/.\-]\d{2,4}\b"), re.compile(r"\b\d{1,3}(?:,\d{2,3})+(?:\.\d+)?\b")]
 _RESIDUAL: list[tuple[str, re.Pattern[str]]] = [
-    ("aadhaar_like", re.compile(r"\d{4}[ -]?\d{4}[ -]?\d{4}")),
-    ("pan_like", re.compile(r"[A-Z]{5}\d{4}[A-Z]", re.I)),
+    ("grouped_digits", re.compile(r"(?:\d[^A-Za-z0-9]{0,4}){11}\d")),
     ("long_digits", re.compile(r"\d{9,}")),
-    ("grouped_digits", re.compile(r"(?:\d[ -]?){12,}")),
-    ("labelled_account", re.compile(ACCOUNT_LABEL + r"[A-Za-z]{0,4}[/-]?\d[\d /-]{3,28}\d", re.I)),
+    ("pan_like", _PAN_CONTIGUOUS),
+    ("pan_like_separated", re.compile(r"(?<![A-Za-z0-9])[A-Z]{5}[^A-Za-z0-9]{0,3}\d{4}[^A-Za-z0-9]{0,3}[A-Z](?![A-Za-z0-9])")),
+    ("labelled_account", re.compile(r"(?:a/c|acco?u?nt|acct|folio)[^0-9\n]{0,24}\d(?:[^A-Za-z0-9]{0,3}\d){4}", re.I)),
 ]
 
 
@@ -54,6 +66,10 @@ class MaskedText:
     text: str
     masking_version: str
     counts: dict[str, int] = field(default_factory=dict)  # token kind -> number of distinct tokens; no values
+
+
+def _count_digits(s: str) -> int:
+    return sum(c.isdigit() for c in s)
 
 
 class Masker:
@@ -69,24 +85,59 @@ class Masker:
             self._tokens[key] = f"[{kind}_{n}]"
         return self._tokens[key]
 
-    def mask(self, text: str) -> MaskedText:
-        t = normalise(text)
-        for kind, rx, min_digits in _MASK_RULES:
-            def repl(m: re.Match[str], kind=kind, min_digits=min_digits) -> str:
-                whole = m.group(0)
-                s, e = (m.start("v") - m.start(), m.end("v") - m.start()) if "v" in rx.groupindex else (0, len(whole))
-                if sum(c.isdigit() for c in whole[s:e]) < min_digits and kind != "PAN":
-                    return whole
-                return whole[:s] + self._token(kind, whole[s:e]) + whole[e:]
+    def _sub(self, rx: re.Pattern[str], kind: str, text: str, min_digits: int = 0) -> str:
+        def repl(m: re.Match[str]) -> str:
+            whole = m.group(0)
+            s, e = (m.start("v") - m.start(), m.end("v") - m.start()) if "v" in rx.groupindex else (0, len(whole))
+            if _count_digits(whole[s:e]) < min_digits:
+                return whole
+            return self._wrap(kind, whole[s:e], whole[:s], whole[e:])
+        return rx.sub(repl, text)
 
-            t = rx.sub(repl, t)
+    def _wrap(self, kind: str, secret: str, before: str = "", after: str = "") -> str:
+        # keep page breaks inside a masked span so the pages can be split again afterwards
+        return before + self._token(kind, secret) + PAGE_BREAK * secret.count(PAGE_BREAK) + after
+
+    def _numbers(self, text: str) -> str:
+        def repl(m: re.Match[str]) -> str:
+            if m.group("keep") is not None:
+                return m.group(0)
+            whole = m.group(0)
+            groups = re.findall(r"\d+", whole)
+            n = sum(map(len, groups))
+            if n < 12 and max(map(len, groups)) < 9:
+                return whole
+            return self._wrap("AADHAAR" if n == 12 else "NUM", whole)
+        return _NUMBERS.sub(repl, text)
+
+    def mask_pages(self, pages: list[str]) -> list[str]:
+        t = PAGE_BREAK.join(normalise(p) for p in pages)
+        for rule in _MASK_RULES:
+            t = rule(self, t)
+        out = t.split(PAGE_BREAK)
+        if len(out) != len(pages):
+            raise MaskingError("page structure lost while masking")
+        joined = "\n".join(out)
+        for rx in _R_EXEMPT:
+            joined = rx.sub(" ", _TOKEN.sub(" ", joined))
         for name, rx in _RESIDUAL:
-            if rx.search(t):
+            if rx.search(joined):
                 raise MaskingError(f"residual {name} pattern after masking")
+        return out
+
+    def mask(self, text: str) -> MaskedText:
+        out = self.mask_pages([text])[0]
         counts: dict[str, int] = {}
         for kind, _ in self._tokens:
             counts[kind] = counts.get(kind, 0) + 1
-        return MaskedText(t, MASKING_VERSION, counts)
+        return MaskedText(out, MASKING_VERSION, counts)
+
+
+_MASK_RULES = [
+    lambda m, t: m._sub(LABELLED_ACCOUNT, "ACCT", t, 5),
+    lambda m, t: m._sub(_PAN_SEPARATED, "PAN", m._sub(_PAN_CONTIGUOUS, "PAN", t)),
+    lambda m, t: m._numbers(t),
+]
 
 
 def mask(text: str) -> MaskedText:

@@ -19,8 +19,9 @@ docker compose --env-file .env up -d
 # 4. Create tables as the OWNER role (DDL, row-level security, grants)
 $env:DB_MODE="owner"; .\.venv\Scripts\python manage.py migrate; Remove-Item Env:DB_MODE
 
-# 5. Demo workspace and users (fake passwords are printed once on the console)
-.\.venv\Scripts\python manage.py create_demo_workspace
+# 5. Demo workspace and users (fake passwords are printed once). Owner role only: the app role cannot write
+#    users or memberships.
+$env:DB_MODE="owner"; .\.venv\Scripts\python manage.py create_demo_workspace; Remove-Item Env:DB_MODE
 
 # 6. Run the server as the non-owner APP role (row-level security applies)
 .\.venv\Scripts\python manage.py runserver 127.0.0.1:8000
@@ -29,7 +30,9 @@ $env:DB_MODE="owner"; .\.venv\Scripts\python manage.py migrate; Remove-Item Env:
 Open http://127.0.0.1:8000/ and sign in with a demo user. Upload a PDF; a synthetic one can be generated with
 `extraction_core.synthetic.make_capital_call_pdf()`.
 
-`DB_MODE=owner|app` (default `app`) selects which database role Django uses. Only migrations need `owner`.
+`DB_MODE=owner|app` (default `app`) selects which database role Django uses. Migrations and user/workspace/membership provisioning need `owner`; the running app is read-only on those tables.
+
+Hosted deployments set `DJANGO_PRODUCTION=1` (secure cookies, HSTS, SSL redirect, DEBUG off) plus `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`.
 
 ## Tests
 

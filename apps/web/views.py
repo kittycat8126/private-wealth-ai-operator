@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.audit import service as audit
 from apps.documents import repo as documents
 from apps.documents.pdf_checks import Rejected
-from apps.documents.upload import accept_upload
+from apps.documents.upload import accept_upload, discard_document_file
 from apps.extraction import service as extraction
 from apps.extraction.risk import is_high_risk
 from apps.tenancy import policy
@@ -21,7 +21,11 @@ _REVIEW_MESSAGES = {
     "not_read_needs_edit": "This field was not read. Enter the value to continue.",
     "bad_value": "Enter a value of up to 500 characters.",
     "bad_currency": "Currency must be a 3-letter code.",
-    "amount_must_be_integer_paise": "Amounts are whole paise, digits only.",
+    "amount_must_be_integer_paise": "Amounts are whole paise, digits 0-9 only.",
+    "amount_out_of_range": "That amount is outside the allowed range.",
+    "bad_last4": "Enter exactly 4 digits (0-9).",
+    "bad_ifsc": "Enter an 11-character IFSC code, for example four letters, a zero, then six letters or digits.",
+    "bad_date": "Enter a valid date as YYYY-MM-DD.",
 }
 
 
@@ -66,7 +70,11 @@ def upload(request, scope):
     except Rejected as r:
         messages.error(request, r.message)  # returned normally so the audit row of the rejection commits
         return redirect("workspace_home", workspace_id=scope.workspace_id)
-    extraction.run_extraction_for_document(scope, doc)
+    try:
+        extraction.run_extraction_for_document(scope, doc)
+    except BaseException:
+        discard_document_file(scope, doc)  # request rolls back; do not leave an orphan file
+        raise
     return redirect("document_detail", workspace_id=scope.workspace_id, document_id=doc.id)
 
 
@@ -76,6 +84,7 @@ def document_detail(request, scope, document_id):
     doc = documents.get_document(scope, document_id)
     if doc is None:
         raise policy.NotFound()
+    audit.record(scope, "document.view", resource_type="document", resource_id=doc.id)
     rows = [{"f": f, "high_risk": is_high_risk(f.field_key)} for f in extraction.list_fields(scope, doc.id)]
     ctx = {"scope": scope, "workspace_id": scope.workspace_id, "doc": doc, "rows": rows}
     return render(request, "web/document_detail.html", ctx)
@@ -103,7 +112,7 @@ def _version(request):
 @workspace_view(Action.CONFIRM_FIELD)
 @require_POST
 def confirm_one(request, scope, document_id, field_id):
-    return _run_review(request, scope, document_id, extraction.confirm_field, field_id, _version(request))
+    return _run_review(request, scope, document_id, extraction.confirm_field, field_id, _version(request), document_id)
 
 
 @workspace_view(Action.EDIT_FIELD)
@@ -111,7 +120,7 @@ def confirm_one(request, scope, document_id, field_id):
 def edit_one(request, scope, document_id, field_id):
     return _run_review(
         request, scope, document_id, extraction.edit_field, field_id, _version(request),
-        request.POST.get("value", ""), request.POST.get("currency", ""),
+        request.POST.get("value", ""), request.POST.get("currency", ""), document_id,
     )
 
 
@@ -119,17 +128,20 @@ def edit_one(request, scope, document_id, field_id):
 @require_POST
 def confirm_selected(request, scope, document_id):
     try:
-        ids = [uuid.UUID(x) for x in request.POST.getlist("field")]
+        # each checkbox carries "<field id>:<version the user saw>"
+        pairs = [x.split(":", 1) for x in request.POST.getlist("field")]
+        ids = {uuid.UUID(i): int(v) for i, v in pairs}
     except ValueError:
         raise policy.NotFound() from None
     if not ids:
         messages.error(request, "Select at least one field.")
         return redirect("document_detail", workspace_id=scope.workspace_id, document_id=document_id)
-    return _run_review(request, scope, document_id, extraction.confirm_many, ids)
+    return _run_review(request, scope, document_id, extraction.confirm_many, ids, document_id)
 
 
 @workspace_view(Action.VIEW_AUDIT)
 @require_GET
 def audit_trail(request, scope):
+    audit.record(scope, "audit.view")
     ctx = {"scope": scope, "workspace_id": scope.workspace_id, "events": audit.list_events(scope)}
     return render(request, "web/audit.html", ctx)

@@ -96,7 +96,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # ponytail: Django's default User model (M1 simplification, D-018 needs one identity per person).
 # Revisit before MFA/passkeys (ADR-005): a custom user model is painful to introduce later.
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/"
@@ -138,3 +141,18 @@ if EXTRACTION_PROVIDER not in ("fake", "anthropic"):
     raise RuntimeError("EXTRACTION_PROVIDER must be 'fake' or 'anthropic'")
 LLM_MAX_CALLS_PER_DAY = int(os.environ.get("LLM_MAX_CALLS_PER_DAY", "50"))
 CONSENT_REGISTER = BASE_DIR / "data" / "consent_register.txt"
+
+# --- Production profile (F6). Off for local development; set DJANGO_PRODUCTION=1 on a hosted deployment. ---
+if os.environ.get("DJANGO_PRODUCTION", "0") == "1":
+    DEBUG = False  # ignores DJANGO_DEBUG on purpose
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = False
+    # ponytail: set SECURE_PROXY_SSL_HEADER only when behind a proxy that strips the header from clients.
+    ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    if not ALLOWED_HOSTS or {"localhost", "127.0.0.1", "*"} & set(ALLOWED_HOSTS):
+        raise RuntimeError("DJANGO_ALLOWED_HOSTS must list the real host names (no localhost or *) in production")
+    CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]

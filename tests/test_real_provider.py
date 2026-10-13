@@ -7,6 +7,8 @@ import pytest
 from apps.audit.models import AuditEvent
 from apps.documents.models import Document
 from apps.extraction import service
+from apps.tenancy import policy
+from apps.tenancy.policy import Action
 from apps.extraction.models import ExtractedField, ExtractionRun
 from extraction_core import gateway
 from extraction_core.synthetic import CANARY_VALUES, make_capital_call_pdf
@@ -106,9 +108,15 @@ def test_synthetic_workspace_needs_no_consent_file(world, live, settings):
 
 
 def test_third_party_refused_with_real_provider_registered(world, live, owner_sql):
-    _set_class(world, owner_sql, "third_party")
+    # Edited for F2: third_party uploads are now refused before any parsing, so the service-level refusal is
+    # checked on a document that pre-exists (uploaded while the workspace was still synthetic).
     doc = _upload(world)
-    assert doc.status == "extraction_refused" and live.calls == []
+    calls = len(live.calls)
+    _set_class(world, owner_sql, "third_party")
+    scope = policy.authorize(world.owner_a, world.ws_a.id, Action.UPLOAD_DOCUMENT)
+    assert service.run_extraction_for_document(scope, doc) is None
+    doc.refresh_from_db()
+    assert doc.status == "extraction_refused" and doc.status_reason == "sandbox_not_available" and len(live.calls) == calls
 
 
 def test_log_canary_scan_through_service(world, live, caplog):

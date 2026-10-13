@@ -10,7 +10,7 @@
 <table class="fields"><thead><tr><th scope="col">Select</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Source</th><th scope="col">State</th><th scope="col">Review</th></tr></thead><tbody>
 {% for r in rows %}{% with f=r.f %}
 <tr id="f-{{ f.id }}">
-  <td>{% if not r.high_risk and f.review_state == "unverified" %}<input type="checkbox" form="bulk" name="field" value="{{ f.id }}" aria-label="Select {{ f.field_key }}">{% endif %}</td>
+  <td>{% if not r.high_risk and f.review_state == "unverified" %}<input type="checkbox" form="bulk" name="field" value="{{ f.id }}:{{ f.version }}" aria-label="Select {{ f.field_key }}">{% endif %}</td>
   <th scope="row">{{ f.field_key }}</th>
   <td>{% if f.review_state == "not_read" %}<span class="muted">Not read</span>{% else %}{{ f.value }} {{ f.currency }}{% endif %}</td>
   <td>{% if f.page %}Page {{ f.page }}{% endif %}{% if f.quote %}<blockquote>{{ f.quote }}</blockquote>{% endif %}</td>

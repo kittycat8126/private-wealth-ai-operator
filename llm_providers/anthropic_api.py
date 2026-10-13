@@ -6,6 +6,7 @@ Not verified against the live endpoint (no key was available when written).
 import json
 import logging
 import os
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -61,7 +62,7 @@ def _urllib_transport(url: str, headers: dict, body: bytes, timeout: float) -> t
 
 def check_url(url: str) -> None:
     u = urlparse(url)
-    if u.scheme != "https" or u.hostname != ALLOWED_HOST or u.username or u.password:
+    if u.scheme != "https" or u.hostname != ALLOWED_HOST or u.username or u.password or u.port not in (None, 443) or url != url.strip():
         raise ValueError("provider URL must be https://api.anthropic.com")
 
 
@@ -79,10 +80,18 @@ class AnthropicProvider:
         self._url, self._transport, self._sleep, self._clock = url, transport, sleep, clock
         self._failures = 0
         self._open_until = 0.0
+        self._local = threading.local()  # network attempts of the current thread's last extract() (F-05)
         self._send_temperature = True  # ponytail: unconfirmed for newer models; dropped after one 400, see _call_with_retries
 
     def __repr__(self) -> str:
         return f"AnthropicProvider(model={self.model!r})"
+
+    @property
+    def last_attempts(self) -> int:
+        return getattr(self._local, "attempts", 0)
+
+    def reset_attempts(self) -> None:
+        self._local.attempts = 0
 
     def extract(self, masked_pages: list[str], schema: dict, prompt: str) -> str:
         if self._failures >= BREAKER_THRESHOLD and self._clock() < self._open_until:
@@ -113,6 +122,7 @@ class AnthropicProvider:
         body = self._body(prompt)
         headers = {"x-api-key": self._key, "anthropic-version": API_VERSION, "content-type": "application/json"}
         for attempt in range(1, MAX_ATTEMPTS + 1):
+            self._local.attempts = self.last_attempts + 1
             status, resp_headers, data = self._transport(self._url, headers, body, TIMEOUT_S)
             if status == 429 or status >= 500:
                 if attempt == MAX_ATTEMPTS:
@@ -144,5 +154,5 @@ class AnthropicProvider:
         try:
             blocks = json.loads(data)["content"]
             return "".join(b["text"] for b in blocks if b.get("type") == "text")
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             raise ProviderError("bad_response_envelope") from None

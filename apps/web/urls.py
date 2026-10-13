@@ -2,12 +2,13 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import views
+from .auth_views import ThrottledLoginView
 from .guards import public_view
 
 _DOC = "w/<uuid:workspace_id>/documents/<uuid:document_id>/"
 
 urlpatterns = [
-    path("login/", public_view(auth_views.LoginView.as_view(template_name="web/login.html")), name="login"),
+    path("login/", public_view(ThrottledLoginView.as_view()), name="login"),
     path("logout/", public_view(auth_views.LogoutView.as_view()), name="logout"),
     path("", views.workspace_list, name="workspace_list"),
     path("w/<uuid:workspace_id>/", views.workspace_home, name="workspace_home"),

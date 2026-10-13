@@ -54,7 +54,7 @@ def test_member_confirms_one_field(world, doc):
 def test_high_risk_fields_cannot_be_bulk_confirmed(world, doc, key):
     low, high = f(doc, "fund_name"), f(doc, key)
     c = world.login(world.member_a)
-    r = c.post(url(world, doc, "confirm-selected/"), {"field": [str(low.id), str(high.id)]}, follow=True)
+    r = c.post(url(world, doc, "confirm-selected/"), {"field": [f"{low.id}:1", f"{high.id}:1"]}, follow=True)
     assert "one at a time" in r.content.decode()
     for x in (low, high):
         x.refresh_from_db()
@@ -64,7 +64,7 @@ def test_high_risk_fields_cannot_be_bulk_confirmed(world, doc, key):
 def test_low_risk_unverified_can_be_bulk_confirmed_and_high_risk_still_needs_own_action(world, doc):
     low = f(doc, "fund_name")
     c = world.login(world.member_a)
-    c.post(url(world, doc, "confirm-selected/"), {"field": [str(low.id)]})
+    c.post(url(world, doc, "confirm-selected/"), {"field": [f"{low.id}:1"]})
     low.refresh_from_db()
     assert low.review_state == "confirmed"
     amt = f(doc, "amount_due")
